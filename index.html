@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>會議即時轉錄</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #f4f5f3;
+        --surface: #ffffff;
+        --surface-2: #eceee9;
+        --ink: #1c211c;
+        --ink-2: #5a635a;
+        --ink-3: #8a928a;
+        --line: #dde0d9;
+        --accent: #1d6f4e;
+        --accent-ink: #ffffff;
+        --rec: #d92d20;
+        --rec-soft: #fdecea;
+        --warn-bg: #fdf3e0;
+        --warn-ink: #7a5410;
+        --warn-line: #ecd9ac;
+        --interim: #8a928a;
+        --shadow: 0 1px 2px rgba(20,30,20,.06), 0 8px 24px rgba(20,30,20,.06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #12150f;
+          --surface: #1b1f18;
+          --surface-2: #242922;
+          --ink: #eceee8;
+          --ink-2: #a9b2a6;
+          --ink-3: #79826f;
+          --line: #31382d;
+          --accent: #3fae7c;
+          --accent-ink: #0d1512;
+          --rec: #ff5a4d;
+          --rec-soft: #3a1d1a;
+          --warn-bg: #33290f;
+          --warn-ink: #eec987;
+          --warn-line: #57471c;
+          --interim: #79826f;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+        line-height: 1.6;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 48px; }
+
+      header.top { padding: 8px 2px 18px; }
+      header.top h1 {
+        font-family: "Noto Serif TC", serif;
+        font-size: clamp(26px, 5.5vw, 36px);
+        font-weight: 900; margin: 0 0 6px; letter-spacing: .01em;
+      }
+      header.top p { margin: 0; color: var(--ink-2); font-size: 15px; max-width: 34em; }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+
+      /* ---- recorder ---- */
+      .rec-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .status-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-size: 13px; font-weight: 700;
+        padding: 6px 12px; border-radius: 999px;
+        background: var(--surface-2); color: var(--ink-2);
+      }
+      .status-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); flex: none; }
+      .status-pill.recording { background: var(--rec-soft); color: var(--rec); }
+      .status-pill.recording .dot { background: var(--rec); animation: pulse 1.2s ease-in-out infinite; }
+      .status-pill.paused { color: var(--warn-ink); background: var(--warn-bg); }
+      .status-pill.paused .dot { background: var(--warn-ink); }
+      @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1);} 50% { opacity: .45; transform: scale(.8);} }
+      @media (prefers-reduced-motion: reduce) { .status-pill.recording .dot { animation: none; } }
+
+      .timer {
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(34px, 8vw, 46px);
+        font-weight: 900; letter-spacing: .02em; line-height: 1.1;
+        margin: 14px 0 4px;
+      }
+      .timer-sub { color: var(--ink-3); font-size: 13px; margin-bottom: 14px; }
+
+      .meter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+      .meter-label { font-size: 12px; color: var(--ink-3); flex: none; }
+      .meter { flex: 1; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+      .meter-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .08s linear; }
+      .meter-fill.hot { background: var(--rec); }
+
+      .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+      .btn {
+        appearance: none; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink);
+        font: inherit; font-size: 15px; font-weight: 700;
+        border-radius: 12px; padding: 10px 18px; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+        min-height: 44px;
+      }
+      .btn:active { transform: translateY(1px); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+      .btn-record {
+        background: var(--rec); border-color: var(--rec); color: #fff;
+        font-size: 17px; padding: 12px 26px; border-radius: 999px; flex: 1 1 200px;
+      }
+      .btn-record .rec-dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; flex: none; }
+      .btn-record.stop { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+      .btn-record.stop .rec-dot { border-radius: 3px; }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn svg { width: 17px; height: 17px; flex: none; }
+
+      .settings { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+      .field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 180px; }
+      .field label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+      .field select, .field input[type="text"] {
+        font: inherit; font-size: 15px; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 10px; padding: 9px 12px; min-height: 44px; width: 100%;
+      }
+      .checkline { display: flex; align-items: center; gap: 9px; font-size: 14px; padding: 8px 0 0; cursor: pointer; min-height: 36px; }
+      .checkline input { width: 19px; height: 19px; accent-color: var(--accent); }
+
+      .notice {
+        border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-bottom: 16px;
+        background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line);
+        display: none;
+      }
+      .notice.show { display: block; }
+      .notice strong { display: block; margin-bottom: 2px; }
+      .notice { position: relative; padding-right: 44px; }
+      .notice-close {
+        position: absolute; top: 6px; right: 6px;
+        width: 34px; height: 34px; min-height: 34px;
+        border: none; background: transparent; color: inherit;
+        font-size: 20px; line-height: 1; cursor: pointer; border-radius: 8px;
+      }
+      .notice-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .notice-actions .btn { background: var(--surface); }
+
+      /* ---- transcript ---- */
+      .transcript-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+      .transcript-head h2 { font-size: 19px; margin: 0; font-weight: 900; }
+      .stats { color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+      .transcript-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+      .btn-small { font-size: 13.5px; padding: 7px 13px; min-height: 38px; border-radius: 10px; }
+
+      .live-line {
+        display: none; margin-top: 12px; padding: 12px 14px;
+        background: var(--surface-2); border-radius: 12px; font-size: 15.5px;
+      }
+      .live-line.show { display: block; }
+      .live-line .tag { font-size: 11.5px; font-weight: 700; color: var(--rec); display: block; margin-bottom: 3px; letter-spacing: .06em; }
+      .live-line .interim { color: var(--interim); }
+
+      .segments { margin-top: 8px; }
+      .seg { display: flex; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+      .seg:last-child { border-bottom: none; }
+      .seg time {
+        font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--accent);
+        font-weight: 700; flex: none; padding-top: 3px; min-width: 46px;
+      }
+      .seg p { margin: 0; font-size: 16px; }
+      .empty {
+        color: var(--ink-3); text-align: center; padding: 34px 16px; font-size: 14.5px;
+      }
+      .empty .big { font-size: 30px; display: block; margin-bottom: 8px; }
+
+      .audio-row { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .audio-row.show { display: block; }
+      .audio-row label { font-size: 13px; font-weight: 700; color: var(--ink-2); display: block; margin-bottom: 8px; }
+      .audio-row audio { width: 100%; }
+
+      .diag { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; }
+      .diag summary { cursor: pointer; font-weight: 700; color: var(--ink-2); min-height: 36px; display: flex; align-items: center; }
+      .diag dl { margin: 6px 0 10px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+      .diag dt { color: var(--ink-3); }
+      .diag dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-all; }
+      .diag dd.bad { color: var(--rec); font-weight: 700; }
+      .diag dd.good { color: var(--accent); font-weight: 700; }
+      .diag p { margin: 0 0 10px; color: var(--ink-2); }
+
+      .tips { font-size: 14px; color: var(--ink-2); }
+      .tips h2 { font-size: 16px; color: var(--ink); margin: 0 0 8px; font-weight: 900; }
+      .tips ul { margin: 0; padding-left: 20px; }
+      .tips li { margin-bottom: 5px; }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(16px);
+        background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 700;
+        padding: 10px 18px; border-radius: 999px; opacity: 0; pointer-events: none;
+        transition: opacity .2s, transform .2s; z-index: 50; max-width: 88vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>會議即時轉錄</h1>
+        <p>按下開始錄音，會議內容會一邊錄下來、一邊即時轉成文字。結束後可下載逐字稿文字檔與錄音檔。</p>
+      </header>
+
+      <div class="notice" id="notice" role="alert"></div>
+
+      <section class="panel" aria-label="錄音控制">
+        <div class="rec-head">
+          <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">尚未開始</span></span>
+        </div>
+        <div class="timer" id="timer">00:00:00</div>
+        <div class="timer-sub" id="timerSub">錄音與轉錄會同時進行，逐字稿即時出現在下方。</div>
+
+        <div class="meter-row" aria-hidden="true">
+          <span class="meter-label">麥克風音量</span>
+          <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-record" id="btnRecord" type="button">
+            <span class="rec-dot"></span><span id="btnRecordText">開始錄音</span>
+          </button>
+          <button class="btn" id="btnPause" type="button" disabled>暫停</button>
+          <button class="btn" id="btnMicCheck" type="button">檢查麥克風</button>
+        </div>
+
+        <div class="settings">
+          <div class="field">
+            <label for="langSel">辨識語言</label>
+            <select id="langSel">
+              <option value="zh-TW" selected>繁體中文（台灣）</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="yue-Hant-HK">粵語（香港）</option>
+              <option value="en-US">English (US)</option>
+              <option value="en-GB">English (UK)</option>
+              <option value="ja-JP">日本語</option>
+              <option value="ko-KR">한국어</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="titleInput">會議名稱（用於檔名與逐字稿標題）</label>
+            <input type="text" id="titleInput" placeholder="例：週會、產品討論…" autocomplete="off" />
+          </div>
+        </div>
+        <label class="checkline">
+          <input type="checkbox" id="chkAudio" checked />
+          同時保留錄音檔（結束後可下載回放）
+        </label>
+        <label class="checkline">
+          <input type="checkbox" id="chkPunct" checked />
+          逐字稿加上時間戳記
+        </label>
+
+        <details class="diag" id="diagBox">
+          <summary>麥克風診斷資訊（拿不到麥克風時看這裡）</summary>
+          <p>如果點「檢查麥克風」沒有跳出允許詢問、直接顯示權限被拒，請把下面這份診斷截圖或複製下來回報，就能判斷是被哪一層擋住，不用再逐項猜設定。</p>
+          <dl id="diagList"></dl>
+          <button class="btn btn-small" id="btnCopyDiag" type="button">複製診斷資訊</button>
+        </details>
+      </section>
+
+      <section class="panel" aria-label="即時逐字稿">
+        <div class="transcript-head">
+          <h2>即時逐字稿</h2>
+          <span class="stats" id="stats">0 段 · 0 字</span>
+        </div>
+        <div class="transcript-actions">
+          <button class="btn btn-small btn-primary" id="btnDownloadTxt" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+            下載文字檔 (.txt)
+          </button>
+          <button class="btn btn-small" id="btnDownloadSrt" type="button" disabled>下載字幕 (.srt)</button>
+          <button class="btn btn-small" id="btnCopy" type="button" disabled>複製全文</button>
+          <button class="btn btn-small" id="btnClear" type="button" disabled>清除逐字稿</button>
+        </div>
+
+        <div class="live-line" id="liveLine">
+          <span class="tag">正在辨識…</span>
+          <span class="interim" id="interimText"></span>
+        </div>
+
+        <div class="segments" id="segments">
+          <div class="empty" id="emptyState">
+            <span class="big" aria-hidden="true">🎙️</span>
+            還沒有內容。開始錄音後，說話內容會即時轉成文字出現在這裡。
+          </div>
+        </div>
+
+        <div class="audio-row" id="audioRow">
+          <label for="audioPlayer">本次錄音回放</label>
+          <audio id="audioPlayer" controls></audio>
+          <div style="margin-top:10px;">
+            <button class="btn btn-small" id="btnDownloadAudio" type="button">下載錄音檔</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel tips">
+        <h2>使用小提示</h2>
+        <ul>
+          <li>把手機或電腦放在靠近發言者的位置，辨識會更準確；環境越安靜越好。</li>
+          <li>即時辨識使用瀏覽器內建的語音辨識，建議使用 Chrome 或 Edge；Safari 對即時辨識的支援有限，若無法啟動請改用 Chrome。</li>
+          <li>第一次使用時瀏覽器會詢問麥克風權限，請點「允許」，並記得先告知與會者正在錄音。</li>
+          <li>如果完全沒跳出詢問、直接顯示權限被拒，而且其他網站的麥克風正常，通常是本頁被嵌在外層頁面裡、外層沒有開放麥克風，這時改 Chrome 或 Windows 設定都沒用。請展開上方「麥克風診斷資訊」確認，並改用手機開啟本頁，或用 Windows 錄音機錄完上傳轉錄。</li>
+          <li>同一支麥克風不要同時給兩個程式用：若 Windows 錄音機、Teams 或 Zoom 正在錄音，這個頁面會拿不到麥克風。先完全關閉那些程式，再按「檢查麥克風」確認正常後開始。</li>
+          <li>錄音過程中請不要關閉或重新整理這個頁面；結束後請先下載逐字稿再離開。</li>
+          <li>長會議可放心錄：辨識中斷時會自動接續，逐字稿不會遺失已完成的部分。</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var $ = function (id) { return document.getElementById(id); };
+        var btnRecord = $("btnRecord"), btnRecordText = $("btnRecordText"), btnPause = $("btnPause"), btnMicCheck = $("btnMicCheck");
+        var statusPill = $("statusPill"), statusText = $("statusText");
+        var timerEl = $("timer"), meterFill = $("meterFill");
+        var langSel = $("langSel"), titleInput = $("titleInput");
+        var chkAudio = $("chkAudio"), chkPunct = $("chkPunct");
+        var segmentsEl = $("segments"), emptyState = $("emptyState");
+        var liveLine = $("liveLine"), interimText = $("interimText");
+        var statsEl = $("stats"), notice = $("notice"), toast = $("toast");
+        var btnTxt = $("btnDownloadTxt"), btnSrt = $("btnDownloadSrt"), btnCopy = $("btnCopy"), btnClear = $("btnClear");
+        var audioRow = $("audioRow"), audioPlayer = $("audioPlayer"), btnAudio = $("btnDownloadAudio");
+
+        var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        var state = "idle"; // idle | recording | paused
+        var segments = [];  // {t: seconds offset, text}
+        var startStamp = 0, elapsedBefore = 0, timerInt = null;
+        var recognition = null, recogWanted = false, recogRestartInt = null;
+        var mediaRecorder = null, mediaStream = null, audioChunks = [], audioBlob = null, audioUrl = null;
+        var audioCtx = null, analyser = null, meterRaf = null;
+        var sessionDate = null;
+
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function fmt(sec) {
+          sec = Math.max(0, Math.floor(sec));
+          var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+          return pad(h) + ":" + pad(m) + ":" + pad(s);
+        }
+        function fmtShort(sec) {
+          sec = Math.max(0, Math.floor(sec));
+          var m = Math.floor(sec / 60), s = sec % 60;
+          return pad(m) + ":" + pad(s);
+        }
+        function elapsed() {
+          if (state === "recording" || state === "paused") {
+            return elapsedBefore + (state === "recording" ? (Date.now() - startStamp) / 1000 : 0);
+          }
+          return elapsedBefore;
+        }
+        function showNotice(html, actionLabel, actionFn) {
+          notice.innerHTML = "";
+          var body = document.createElement("div");
+          body.innerHTML = html;
+          notice.appendChild(body);
+          if (actionLabel && actionFn) {
+            var actions = document.createElement("div");
+            actions.className = "notice-actions";
+            var act = document.createElement("button");
+            act.type = "button"; act.className = "btn btn-small"; act.textContent = actionLabel;
+            act.addEventListener("click", actionFn);
+            actions.appendChild(act);
+            notice.appendChild(actions);
+          }
+          var close = document.createElement("button");
+          close.type = "button"; close.className = "notice-close";
+          close.setAttribute("aria-label", "關閉提示");
+          close.textContent = "×";
+          close.addEventListener("click", hideNotice);
+          notice.appendChild(close);
+          notice.classList.add("show");
+        }
+        function hideNotice() { notice.classList.remove("show"); notice.innerHTML = ""; }
+
+        /* ---------- microphone diagnostics ----------
+           Desktop Chrome symptom being chased: no permission prompt at all,
+           instant NotAllowedError, even with the site set to Allow, while
+           other sites and the phone work. That is the signature of the page
+           running inside an iframe whose outer page never delegated the
+           microphone (no allow="microphone" / Permissions-Policy), so the
+           browser refuses before site settings are even consulted. The page
+           cannot grant itself that delegation; what it can do is detect it
+           and say so plainly instead of sending the user through settings. */
+        var lastMicError = null;   // {name, message}
+        var permState = "查詢中…"; // navigator.permissions microphone state
+
+        function isEmbedded() {
+          try { return window.self !== window.top; } catch (e) { return true; }
+        }
+        function policyAllowsMic() {
+          var pp = document.permissionsPolicy || document.featurePolicy;
+          if (!pp || typeof pp.allowsFeature !== "function") return null;
+          try { return pp.allowsFeature("microphone"); } catch (e) { return null; }
+        }
+        function embedBlocked() {
+          // Embedded + policy says no = outer page is the blocker, full stop.
+          return isEmbedded() && policyAllowsMic() === false;
+        }
+        function diagRows() {
+          var policy = policyAllowsMic();
+          var rows = [
+            ["開啟方式", isEmbedded() ? "嵌在其他頁面裡（iframe）" : "獨立頁面", isEmbedded() ? "" : "good"],
+            ["外層是否開放麥克風", policy === null ? "瀏覽器未提供此資訊" : (policy ? "有開放" : "沒有開放 ← 問題在這裡"), policy === false ? "bad" : (policy ? "good" : "")],
+            ["瀏覽器麥克風權限", permState === "granted" ? "已允許 (granted)" : permState === "denied" ? "已拒絕 (denied)" : permState === "prompt" ? "尚未詢問 (prompt)" : permState, permState === "denied" ? "bad" : (permState === "granted" ? "good" : "")],
+            ["安全連線 (secure context)", window.isSecureContext ? "是" : "否 ← 麥克風需要 HTTPS", window.isSecureContext ? "good" : "bad"],
+            ["麥克風 API", (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? "可用" : "不可用", (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? "good" : "bad"],
+            ["即時語音辨識", SpeechRecognition ? "支援" : "不支援（請用 Chrome / Edge）", SpeechRecognition ? "good" : "bad"]
+          ];
+          if (lastMicError) {
+            rows.push(["最近一次錯誤", lastMicError.name + (lastMicError.message ? "：" + lastMicError.message : ""), "bad"]);
+          }
+          return rows;
+        }
+        function renderDiag() {
+          var list = $("diagList");
+          if (!list) return;
+          list.innerHTML = "";
+          diagRows().forEach(function (r) {
+            var dt = document.createElement("dt"); dt.textContent = r[0];
+            var dd = document.createElement("dd"); dd.textContent = r[1];
+            if (r[2]) dd.className = r[2];
+            list.appendChild(dt); list.appendChild(dd);
+          });
+        }
+        function refreshPermState() {
+          if (!navigator.permissions || !navigator.permissions.query) {
+            permState = "瀏覽器不支援查詢";
+            renderDiag();
+            return Promise.resolve();
+          }
+          return navigator.permissions.query({ name: "microphone" }).then(function (status) {
+            permState = status.state;
+            status.onchange = function () {
+              permState = status.state;
+              renderDiag();
+              if (status.state === "granted" && !embedBlocked()) hideNotice();
+            };
+            renderDiag();
+          }).catch(function () {
+            permState = "查詢失敗";
+            renderDiag();
+          });
+        }
+        function diagText() {
+          var lines = ["會議即時轉錄 — 麥克風診斷"];
+          diagRows().forEach(function (r) { lines.push(r[0] + "：" + r[1]); });
+          lines.push("瀏覽器：" + navigator.userAgent);
+          return lines.join("\n");
+        }
+
+        // Explain the actual failure instead of blaming device-busy for everything.
+        function micErrorHtml(err) {
+          var name = (err && err.name) || "";
+          lastMicError = { name: name || "未知錯誤", message: (err && err.message) || "" };
+          renderDiag();
+          var diagBox = $("diagBox"); if (diagBox) diagBox.open = true;
+          if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") {
+            if (embedBlocked()) {
+              return "<strong>麥克風被外層頁面擋住了，不是你的設定問題</strong>這個頁面目前嵌在另一個頁面裡面，而外層沒有把麥克風權限開放給它，所以 Chrome 連詢問視窗都不會跳、直接拒絕——把網站設定改成「允許」也沒用，因為根本還沒輪到那一層。手機上能用、其他網站能用，都和這個判斷吻合。電腦上請改用手機開啟本頁錄音，或先用 Windows 錄音機錄完再上傳轉錄；下方「麥克風診斷資訊」已展開，可截圖或複製回報。";
+            }
+            if (permState === "granted") {
+              return "<strong>網站已允許麥克風，卻還是被拒絕</strong>瀏覽器紀錄顯示這個網站的麥克風權限是「已允許」，但實際取用時被擋下，這通常代表頁面被嵌在外層頁面裡、外層沒有開放麥克風，或連線不是安全連線。請看下方展開的「麥克風診斷資訊」，截圖或複製後回報，就能確認是哪一層。";
+            }
+            return "<strong>麥克風權限被拒絕</strong>這和有沒有其他程式在錄音無關，是瀏覽器還沒允許這個頁面用麥克風。請點網址列旁的鎖頭／權限圖示，把麥克風改為「允許」後再試一次；如果是在 App 內嵌視窗裡開啟、找不到權限設定，請改用 Chrome 或 Edge 直接開啟本頁。Windows 也請確認「設定 → 隱私權與安全性 → 麥克風」已開啟，並允許桌面應用程式存取。下方「麥克風診斷資訊」可協助確認被擋在哪一層。";
+          }
+          if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+            return "<strong>找不到麥克風裝置</strong>瀏覽器偵測不到可用的麥克風。請確認耳機／麥克風已插好，並在 Windows「設定 → 系統 → 音效」把正確的裝置設為預設輸入，然後再試一次。";
+          }
+          if (name === "NotReadableError" || name === "TrackStartError") {
+            return "<strong>麥克風目前無法啟動</strong>通常是被其他程式占用（例如 Windows 錄音機、Teams、Zoom、Meet 分頁），或裝置剛被釋放還沒就緒。請完全關閉那些程式（不只是按停止），等幾秒後按下方「重新檢查麥克風」；若用的是耳機，拔下再重新插上也有幫助。";
+          }
+          if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
+            return "<strong>麥克風不支援目前的錄音設定</strong>請按下方「重新檢查麥克風」用基本設定再試一次，或在 Windows 音效設定中切換預設輸入裝置。";
+          }
+          return "<strong>無法取得麥克風</strong>請確認麥克風已連接、沒有被其他程式占用，並已允許瀏覽器使用麥克風，然後再試一次。" + (name ? "（錯誤代碼：" + name + "）" : "");
+        }
+
+        // Try the processed-audio constraints first; if the device rejects them
+        // (busy/over-constrained pipelines often succeed plain), retry bare.
+        function getMicStream() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            return Promise.reject(new Error("getUserMedia unsupported"));
+          }
+          return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+            .catch(function (err) {
+              var name = (err && err.name) || "";
+              if (name === "NotAllowedError" || name === "SecurityError" || name === "NotFoundError") throw err;
+              return navigator.mediaDevices.getUserMedia({ audio: true });
+            });
+        }
+
+        function checkMic() {
+          if (state !== "idle") return;
+          btnMicCheck.disabled = true;
+          btnMicCheck.textContent = "檢查中…";
+          getMicStream()
+            .then(function (stream) {
+              stream.getTracks().forEach(function (t) { t.stop(); });
+              lastMicError = null;
+              hideNotice();
+              refreshPermState();
+              showToast("麥克風正常，可以開始錄音");
+            })
+            .catch(function (err) {
+              return refreshPermState().then(function () {
+                showNotice(micErrorHtml(err), "重新檢查麥克風", checkMic);
+              });
+            })
+            .then(function () {
+              btnMicCheck.disabled = state !== "idle";
+              btnMicCheck.textContent = "檢查麥克風";
+            });
+        }
+        function showToast(msg) {
+          toast.textContent = msg; toast.classList.add("show");
+          setTimeout(function () { toast.classList.remove("show"); }, 2200);
+        }
+        function setStatus(mode, text) {
+          statusPill.className = "status-pill" + (mode ? " " + mode : "");
+          statusText.textContent = text;
+        }
+
+        if (!SpeechRecognition) {
+          showNotice("<strong>這個瀏覽器不支援即時語音辨識</strong>請改用電腦或 Android 上的 Chrome、或 Edge 開啟本頁，即可即時轉錄。錄音功能在多數瀏覽器仍可使用，但不會產生逐字稿。");
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showNotice("<strong>無法存取麥克風</strong>請確認瀏覽器已允許麥克風權限，並透過 HTTPS 開啟本頁。");
+        }
+
+        function updateStats() {
+          var chars = 0;
+          segments.forEach(function (s) { chars += s.text.length; });
+          statsEl.textContent = segments.length + " 段 · " + chars + " 字";
+          var has = segments.length > 0;
+          btnTxt.disabled = !has; btnSrt.disabled = !has; btnCopy.disabled = !has; btnClear.disabled = !has || state !== "idle";
+        }
+
+        function renderSegment(seg) {
+          if (emptyState) { emptyState.remove(); emptyState = null; }
+          var div = document.createElement("div");
+          div.className = "seg";
+          var time = document.createElement("time");
+          time.textContent = fmtShort(seg.t);
+          var p = document.createElement("p");
+          p.textContent = seg.text;
+          div.appendChild(time); div.appendChild(p);
+          segmentsEl.appendChild(div);
+          div.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+
+        /* ---------- timer & meter ---------- */
+        function startTimer() {
+          stopTimer();
+          timerInt = setInterval(function () { timerEl.textContent = fmt(elapsed()); }, 250);
+          timerEl.textContent = fmt(elapsed());
+        }
+        function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+
+        function startMeter(stream) {
+          try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            var src = audioCtx.createMediaStreamSource(stream);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 512;
+            src.connect(analyser);
+            var data = new Uint8Array(analyser.fftSize);
+            var draw = function () {
+              analyser.getByteTimeDomainData(data);
+              var sum = 0;
+              for (var i = 0; i < data.length; i++) { var v = (data[i] - 128) / 128; sum += v * v; }
+              var rms = Math.sqrt(sum / data.length);
+              var pct = Math.min(100, Math.round(rms * 260));
+              meterFill.style.width = pct + "%";
+              meterFill.classList.toggle("hot", pct > 82);
+              meterRaf = requestAnimationFrame(draw);
+            };
+            draw();
+          } catch (e) { /* meter is decorative */ }
+        }
+        function stopMeter() {
+          if (meterRaf) cancelAnimationFrame(meterRaf);
+          meterRaf = null;
+          meterFill.style.width = "0%";
+          if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
+          analyser = null;
+        }
+
+        /* ---------- speech recognition ---------- */
+        function buildRecognition() {
+          if (!SpeechRecognition) return null;
+          var r = new SpeechRecognition();
+          r.lang = langSel.value;
+          r.continuous = true;
+          r.interimResults = true;
+          r.maxAlternatives = 1;
+
+          r.onresult = function (ev) {
+            var interim = "";
+            for (var i = ev.resultIndex; i < ev.results.length; i++) {
+              var res = ev.results[i];
+              var txt = res[0].transcript.trim();
+              if (!txt) continue;
+              if (res.isFinal) {
+                var seg = { t: elapsed(), text: txt };
+                segments.push(seg);
+                renderSegment(seg);
+                updateStats();
+              } else {
+                interim += txt;
+              }
+            }
+            if (interim) {
+              interimText.textContent = interim;
+              liveLine.classList.add("show");
+            } else {
+              liveLine.classList.remove("show");
+              interimText.textContent = "";
+            }
+          };
+          r.onerror = function (ev) {
+            if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+              recogWanted = false;
+              lastMicError = { name: "SpeechRecognition: " + ev.error, message: "" };
+              renderDiag();
+              var diagBox = $("diagBox"); if (diagBox) diagBox.open = true;
+              showNotice(embedBlocked()
+                ? "<strong>麥克風被外層頁面擋住了</strong>本頁嵌在另一個頁面裡、外層沒有開放麥克風，所以語音辨識也被拒絕，改瀏覽器設定沒有用。請改用手機開啟本頁，或用 Windows 錄音機錄完上傳轉錄；下方診斷資訊可截圖回報。"
+                : "<strong>麥克風權限被拒絕</strong>請在瀏覽器網址列旁的權限設定中允許麥克風，然後重新開始錄音。若是在 App 內嵌視窗裡開啟、找不到權限設定，請改用 Chrome 或 Edge 直接開啟本頁。下方「麥克風診斷資訊」可協助確認被擋在哪一層。", "重新檢查麥克風", checkMic);
+              if (state === "recording") stopAll(true);
+            }
+            // 'no-speech' / 'aborted' / 'network' -> onend will restart if wanted
+          };
+          r.onend = function () {
+            if (recogWanted && state === "recording") {
+              // Chrome ends recognition periodically; restart seamlessly.
+              clearTimeout(recogRestartInt);
+              recogRestartInt = setTimeout(function () {
+                if (recogWanted && state === "recording") {
+                  try { recognition.start(); } catch (e) {}
+                }
+              }, 250);
+            }
+          };
+          return r;
+        }
+        function startRecognition() {
+          if (!SpeechRecognition) return;
+          if (!recognition) recognition = buildRecognition();
+          recognition.lang = langSel.value;
+          recogWanted = true;
+          try { recognition.start(); } catch (e) {}
+        }
+        function stopRecognition() {
+          recogWanted = false;
+          clearTimeout(recogRestartInt);
+          if (recognition) { try { recognition.stop(); } catch (e) {} }
+          liveLine.classList.remove("show");
+          interimText.textContent = "";
+        }
+
+        /* ---------- media recorder ---------- */
+        function startRecorder(stream) {
+          if (!chkAudio.checked || typeof MediaRecorder === "undefined") return;
+          audioChunks = [];
+          try {
+            mediaRecorder = new MediaRecorder(stream);
+          } catch (e) {
+            try { mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/mp4" }); }
+            catch (e2) { mediaRecorder = null; return; }
+          }
+          mediaRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) audioChunks.push(ev.data); };
+          mediaRecorder.onstop = function () {
+            if (!audioChunks.length) return;
+            audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            if (audioUrl) URL.revokeObjectURL(audioUrl);
+            audioUrl = URL.createObjectURL(audioBlob);
+            audioPlayer.src = audioUrl;
+            audioRow.classList.add("show");
+          };
+          mediaRecorder.start(1000);
+        }
+
+        /* ---------- main flow ---------- */
+        function startAll() {
+          hideNotice();
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showNotice("<strong>無法存取麥克風</strong>請確認瀏覽器已允許麥克風權限，並透過 HTTPS 開啟本頁。");
+            return;
+          }
+          btnRecord.disabled = true;
+          btnMicCheck.disabled = true;
+          btnRecordText.textContent = "正在取得麥克風…";
+          getMicStream()
+            .then(function (stream) {
+              mediaStream = stream;
+              if (!sessionDate) sessionDate = new Date();
+              state = "recording";
+              startStamp = Date.now();
+              startTimer();
+              startMeter(stream);
+              startRecorder(stream);
+              startRecognition();
+              setStatus("recording", SpeechRecognition ? "錄音＋即時轉錄中" : "錄音中（此瀏覽器不支援即時轉錄）");
+              btnRecord.disabled = false;
+              btnRecord.classList.add("stop");
+              btnRecordText.textContent = "結束錄音";
+              btnPause.disabled = false;
+              btnPause.textContent = "暫停";
+              langSel.disabled = true;
+              chkAudio.disabled = true;
+              updateStats();
+            })
+            .catch(function (err) {
+              btnRecord.disabled = false;
+              btnMicCheck.disabled = false;
+              btnRecordText.textContent = segments.length ? "開始新的錄音" : "開始錄音";
+              refreshPermState().then(function () {
+                showNotice(micErrorHtml(err), "重新檢查麥克風", checkMic);
+              });
+            });
+        }
+
+        function pauseAll() {
+          if (state !== "recording") return;
+          elapsedBefore = elapsed();
+          state = "paused";
+          stopTimer(); timerEl.textContent = fmt(elapsedBefore);
+          stopRecognition();
+          if (mediaRecorder && mediaRecorder.state === "recording") { try { mediaRecorder.pause(); } catch (e) {} }
+          setStatus("paused", "已暫停");
+          btnPause.textContent = "繼續";
+          meterFill.style.width = "0%";
+        }
+
+        function resumeAll() {
+          if (state !== "paused") return;
+          state = "recording";
+          startStamp = Date.now();
+          startTimer();
+          if (mediaRecorder && mediaRecorder.state === "paused") { try { mediaRecorder.resume(); } catch (e) {} }
+          startRecognition();
+          setStatus("recording", "錄音＋即時轉錄中");
+          btnPause.textContent = "暫停";
+        }
+
+        function stopAll(silent) {
+          if (state === "recording") elapsedBefore = elapsed();
+          state = "idle";
+          stopTimer(); timerEl.textContent = fmt(elapsedBefore);
+          stopRecognition();
+          stopMeter();
+          if (mediaRecorder && mediaRecorder.state !== "inactive") { try { mediaRecorder.stop(); } catch (e) {} }
+          if (mediaStream) { mediaStream.getTracks().forEach(function (t) { t.stop(); }); mediaStream = null; }
+          setStatus("", segments.length ? "已結束" : "尚未開始");
+          btnRecord.classList.remove("stop");
+          btnRecordText.textContent = segments.length ? "開始新的錄音" : "開始錄音";
+          btnPause.disabled = true;
+          btnPause.textContent = "暫停";
+          btnMicCheck.disabled = false;
+          langSel.disabled = false;
+          chkAudio.disabled = false;
+          updateStats();
+          if (!silent && segments.length) showToast("錄音結束，逐字稿共 " + segments.length + " 段，可下載文字檔");
+        }
+
+        btnRecord.addEventListener("click", function () {
+          if (state === "idle") {
+            if (segments.length) {
+              // starting fresh after a finished session: keep old transcript? No—confirm via in-page state:
+              // If previous session finished and user starts again, append as continuation only if timer not reset.
+              // Simplest honest behavior: continue appending to same transcript.
+            }
+            startAll();
+          } else {
+            stopAll(false);
+          }
+        });
+        btnPause.addEventListener("click", function () {
+          if (state === "recording") pauseAll();
+          else if (state === "paused") resumeAll();
+        });
+        btnMicCheck.addEventListener("click", checkMic);
+
+        // Diagnostics: fill the panel, keep the permission state current, and
+        // warn up front when the embedding page blocks the microphone, so the
+        // user is not sent through browser settings that cannot help.
+        renderDiag();
+        refreshPermState();
+        if (embedBlocked()) {
+          showNotice("<strong>這個開啟方式拿不到麥克風</strong>本頁目前嵌在另一個頁面裡，外層沒有開放麥克風權限給它，所以在這台電腦上點錄音不會跳出允許詢問、會直接被拒絕，改 Chrome 或 Windows 設定也解不了。手機開啟本頁可以正常使用；電腦上請先用 Windows 錄音機錄音，結束後上傳音檔轉錄。詳細判斷依據在下方「麥克風診斷資訊」。");
+          var diagBox0 = $("diagBox"); if (diagBox0) diagBox0.open = true;
+        }
+        $("btnCopyDiag").addEventListener("click", function () {
+          var text = diagText();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { showToast("診斷資訊已複製"); }, function () { fallbackCopy(text); });
+          } else { fallbackCopy(text); }
+        });
+
+        /* ---------- export ---------- */
+        function meetingTitle() {
+          var t = titleInput.value.trim();
+          return t || "會議紀錄";
+        }
+        function fileStamp() {
+          var d = sessionDate || new Date();
+          return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+        }
+        function buildTxt() {
+          var d = sessionDate || new Date();
+          var dateStr = d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+          var lines = [];
+          lines.push(meetingTitle());
+          lines.push("日期：" + dateStr);
+          lines.push("總長度：" + fmt(elapsedBefore));
+          lines.push("----------------------------------------");
+          lines.push("");
+          segments.forEach(function (s) {
+            lines.push(chkPunct.checked ? "[" + fmt(s.t) + "] " + s.text : s.text);
+          });
+          return lines.join("\n");
+        }
+        function srtTime(sec) {
+          var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+          return pad(h) + ":" + pad(m) + ":" + pad(s) + ",000";
+        }
+        function buildSrt() {
+          var out = [];
+          segments.forEach(function (s, i) {
+            var end = (i + 1 < segments.length) ? segments[i + 1].t : s.t + 4;
+            if (end <= s.t) end = s.t + 2;
+            out.push(String(i + 1));
+            out.push(srtTime(s.t) + " --> " + srtTime(end));
+            out.push(s.text);
+            out.push("");
+          });
+          return out.join("\n");
+        }
+        function download(name, blob) {
+          var a = document.createElement("a");
+          var url = URL.createObjectURL(blob);
+          a.href = url; a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        }
+        btnTxt.addEventListener("click", function () {
+          download(meetingTitle() + "-" + fileStamp() + ".txt", new Blob(["\ufeff" + buildTxt()], { type: "text/plain;charset=utf-8" }));
+          showToast("文字檔已下載");
+        });
+        btnSrt.addEventListener("click", function () {
+          download(meetingTitle() + "-" + fileStamp() + ".srt", new Blob(["\ufeff" + buildSrt()], { type: "text/plain;charset=utf-8" }));
+          showToast("字幕檔已下載");
+        });
+        btnCopy.addEventListener("click", function () {
+          var text = buildTxt();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { showToast("全文已複製"); }, function () { fallbackCopy(text); });
+          } else { fallbackCopy(text); }
+        });
+        function fallbackCopy(text) {
+          var ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); showToast("全文已複製"); }
+          catch (e) { showToast("複製失敗，請改用下載文字檔"); }
+          ta.remove();
+        }
+        btnClear.addEventListener("click", function () {
+          segments = [];
+          segmentsEl.innerHTML = "";
+          var empty = document.createElement("div");
+          empty.className = "empty"; empty.id = "emptyState";
+          empty.innerHTML = '<span class="big" aria-hidden="true">🎙️</span>還沒有內容。開始錄音後，說話內容會即時轉成文字出現在這裡。';
+          segmentsEl.appendChild(empty);
+          emptyState = empty;
+          elapsedBefore = 0; sessionDate = null;
+          timerEl.textContent = "00:00:00";
+          audioRow.classList.remove("show");
+          audioPlayer.removeAttribute("src");
+          audioBlob = null;
+          setStatus("", "尚未開始");
+          btnRecordText.textContent = "開始錄音";
+          updateStats();
+          showToast("逐字稿已清除");
+        });
+        btnAudio.addEventListener("click", function () {
+          if (!audioBlob) return;
+          var ext = (audioBlob.type.indexOf("mp4") >= 0) ? "m4a" : (audioBlob.type.indexOf("ogg") >= 0 ? "ogg" : "webm");
+          download(meetingTitle() + "-錄音-" + fileStamp() + "." + ext, audioBlob);
+          showToast("錄音檔已下載");
+        });
+
+        window.addEventListener("beforeunload", function (e) {
+          if (state === "recording" || state === "paused") { e.preventDefault(); e.returnValue = ""; }
+        });
+
+        updateStats();
+      })();
+    </script>
+  </body>
+</html>
