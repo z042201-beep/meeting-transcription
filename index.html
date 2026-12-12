@@ -472,9 +472,9 @@
               <div class="field">
                 <label for="modelSel">辨識模型（越大越準、越慢）</label>
                 <select id="modelSel">
-                  <option value="onnx-community/whisper-tiny">快速 tiny — 首次下載約 43 MB，準確度較低</option>
-                  <option value="onnx-community/whisper-base" selected>均衡 base — 首次下載約 77 MB（建議先用這個）</option>
-                  <option value="onnx-community/whisper-small">精準 small — 首次下載約 242 MB，中文最準</option>
+                  <option value="onnx-community/whisper-tiny">快速 tiny — 首次下載約 118 MB，準確度較低</option>
+                  <option value="onnx-community/whisper-base" selected>均衡 base — 首次下載約 200 MB（建議先用這個）</option>
+                  <option value="onnx-community/whisper-small">精準 small — 首次下載約 563 MB，中文最準</option>
                 </select>
               </div>
               <div class="field">
@@ -506,7 +506,7 @@
 
             <ul class="upload-notes">
               <li><strong>檔案不會上傳到任何伺服器</strong>：模型下載到瀏覽器後，在你自己的電腦上分段轉錄，所以沒有聊天機器人那種上傳大小限制，<strong>1 小時以上的錄音也可以</strong>。</li>
-              <li>第一次使用要下載模型（之後瀏覽器會快取）；轉錄速度看電腦效能與模型大小，1 小時錄音約需數分鐘到數十分鐘，轉錄期間請保持這個分頁開啟。</li>
+              <li>第一次使用要下載模型（之後瀏覽器會快取；有 GPU 加速的電腦下載的是較完整的模型，換取正確性與速度，沒有 GPU 時下載較小版本改用 CPU 轉、會慢很多）；轉錄期間請保持這個分頁開啟。</li>
               <li>中文辨識結果會自動轉成繁體中文；逐字稿會一段段出現在右側（手機在下方），中途取消也會保留已完成的部分。</li>
             </ul>
           </div>
@@ -664,7 +664,7 @@
             <ul>
               <li><strong>聲音來源：</strong>你選的錄音檔——iPhone 語音備忘錄的 .m4a、Windows 錄音機、會議錄影的音軌都可以。</li>
               <li><strong>檔案不上傳</strong>：Whisper 模型下載到瀏覽器後在本機轉錄，沒有上傳大小限制，1 小時以上的長檔也行。</li>
-              <li>第一次要下載模型（43～242 MB，之後快取）；轉錄分段進行、逐段出字，可以中途取消並保留已完成部分。</li>
+              <li>第一次要下載模型（約 118～563 MB，之後快取）；轉錄分段進行、逐段出字，可以中途取消並保留已完成部分。</li>
               <li>中文結果自動轉繁體；一樣分不出講者，準確度依模型大小與錄音品質而定。</li>
             </ul>
           </div>
@@ -679,15 +679,23 @@
           <summary>上傳錄音可以轉 1 小時的檔案嗎？ChatGPT 都不讓我上傳。</summary>
           <div class="a">
             <p>可以。聊天機器人要把檔案上傳到它的伺服器，所以有大小與長度限制；本頁的「上傳錄音」模式是把 Whisper 辨識模型下載到你的瀏覽器裡、<strong>在你自己的電腦上分段轉錄</strong>，檔案根本沒有離開你的裝置，自然沒有上傳限制，1 小時、甚至更長的錄音都能轉。</p>
-            <p>代價是速度看你的電腦：第一次要下載模型（均衡版約 77 MB，之後快取），1 小時錄音轉錄約需數分鐘到數十分鐘。轉錄會逐段出字並顯示進度與預估剩餘時間，中途取消也會保留已完成的部分。建議用電腦 Chrome，並保持分頁開啟到轉完。</p>
+            <p>代價是速度看你的電腦：第一次要下載模型（均衡版約 200 MB，之後快取），有 GPU 加速時 1 小時錄音通常幾分鐘到十幾分鐘轉完；沒有 GPU 改用 CPU 會慢很多。轉錄會逐段出字並顯示進度與預估剩餘時間，中途取消也會保留已完成的部分。建議用電腦 Chrome，並保持分頁開啟到轉完。</p>
           </div>
         </details>
 
         <details>
           <summary>上傳錄音的準確度如何？中文會變簡體嗎？</summary>
           <div class="a">
-            <p>模型越大越準：tiny 最快但錯字多，base 均衡，small 中文最準但下載約 242 MB、轉錄也最慢。錄音品質（距離、噪音、是否多人搶話）影響更大。</p>
+            <p>模型越大越準：tiny 最快但錯字多，base 均衡，small 中文最準但下載約 563 MB、轉錄也最慢。錄音品質（距離、噪音、是否多人搶話）影響更大。</p>
             <p>Whisper 的中文結果常帶簡體字，本頁會自動轉成繁體中文（台灣用詞）再顯示；選「简体中文」則不轉換。逐字稿一樣分不出講者，每段右側可以點「編輯」修正。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>之前上傳轉出來是多國語言亂碼、還預估要好幾小時？</summary>
+          <div class="a">
+            <p>那是舊版的 bug：模型用了只適合 CPU 的壓縮格式卻丟給 GPU 跑，結果辨識全錯、速度還比即時播放慢好幾倍。已修正為 GPU／CPU 各用正確的模型格式，並加上防重複迴圈與靜音跳過。</p>
+            <p>重新整理頁面後再轉一次即可；第一次會重新下載正確格式的模型（均衡版約 200 MB，之後快取），有 GPU 加速時 1 小時錄音通常幾分鐘到十幾分鐘完成。舊的亂碼逐字稿請先按「清除」再開始。</p>
           </div>
         </details>
 
@@ -1729,6 +1737,17 @@
           if (m < 60) return "約 " + m + " 分" + (s ? " " + s + " 秒" : "");
           return "約 " + Math.floor(m / 60) + " 小時 " + (m % 60) + " 分";
         }
+        // Last line of defence against a decoder repetition loop: a phrase
+        // of 6+ characters repeated 3+ times back-to-back is a loop, not
+        // speech, so keep only its first occurrence.
+        function collapseRepeats(text) {
+          var prev;
+          do {
+            prev = text;
+            text = text.replace(/(.{6,}?)\1{2,}/g, "$1");
+          } while (text !== prev);
+          return text.trim();
+        }
         function setProgress(pct, html) {
           progressWrap.classList.add("show");
           if (pct !== null && pct !== undefined) {
@@ -1827,8 +1846,9 @@
           }).catch(function () { return null; }); // conversion is best-effort
         }
 
-        function loadTranscriber(modelId) {
-          if (transcriberCache.pipe && transcriberCache.id === modelId) {
+        function loadTranscriber(modelId, forceDevice) {
+          if (transcriberCache.pipe && transcriberCache.id === modelId &&
+              (!forceDevice || transcriberCache.device === forceDevice)) {
             return Promise.resolve(transcriberCache.pipe);
           }
           var libReady = transformersLib ? Promise.resolve(transformersLib)
@@ -1845,11 +1865,12 @@
             transcriberCache = { id: null, pipe: null, device: null };
             return disposeOld.then(function () {
               var devices = [];
-              var gpuCheck = navigator.gpu
+              var gpuCheck = (!forceDevice && navigator.gpu)
                 ? navigator.gpu.requestAdapter().then(function (a) { if (a) devices.push("webgpu"); }).catch(function () {})
                 : Promise.resolve();
               return gpuCheck.then(function () {
-                devices.push("wasm");
+                if (forceDevice) devices.push(forceDevice);
+                else devices.push("wasm");
                 var files = {};
                 function onProgress(ev) {
                   if (ev && ev.status === "progress" && ev.file && ev.total) {
@@ -1867,8 +1888,18 @@
                 var lastErr = null;
                 function tryDevice(i) {
                   if (i >= devices.length) throw lastErr || new Error("model load failed");
+                  // dtype MUST differ per device: the q8 (int8) build is for
+                  // the WASM/CPU backend only — on WebGPU it produces
+                  // multilingual gibberish in a repetition loop and runs
+                  // several times slower than realtime (known transformers.js
+                  // issue). The official WebGPU demo pairing is an fp32
+                  // encoder with a q4 decoder; it downloads larger but is
+                  // both correct and fast.
+                  var dtype = devices[i] === "webgpu"
+                    ? { encoder_model: "fp32", decoder_model_merged: "q4" }
+                    : "q8";
                   return lib.pipeline("automatic-speech-recognition", modelId, {
-                    device: devices[i], dtype: "q8", progress_callback: onProgress
+                    device: devices[i], dtype: dtype, progress_callback: onProgress
                   }).then(function (pipe) {
                     transcriberCache = { id: modelId, pipe: pipe, device: devices[i] };
                     return pipe;
@@ -1996,33 +2027,51 @@
                 phase = "transcribe";
                 var WINDOW = 60; // seconds per pass; progress + cancel granularity
                 var totalWindows = Math.max(1, Math.ceil(duration / WINDOW));
-                var transcribeStarted = Date.now();
-                var deviceNote = transcriberCache.device === "webgpu" ? "（WebGPU 加速）" : "（CPU 轉錄）";
+                var activeTranscriber = transcriber;
+                var firstWindowDoneAt = null; // ETA excludes first-window GPU warm-up
+                var triedWasmFallback = false;
                 function doWindow(w) {
                   if (uploadCancel || w >= totalWindows) return Promise.resolve();
                   var startSec = w * WINDOW;
                   var endSec = Math.min(duration, startSec + WINDOW);
                   var donePct = startSec / duration * 100;
                   var eta = "";
-                  if (w > 0) {
-                    var perAudioSec = (Date.now() - transcribeStarted) / 1000 / startSec;
+                  if (w >= 2 && firstWindowDoneAt) {
+                    var perAudioSec = (Date.now() - firstWindowDoneAt) / 1000 / (startSec - WINDOW);
                     eta = " · 預估還需 " + fmtEta(perAudioSec * (duration - startSec));
+                  } else if (w === 1) {
+                    eta = " · 正在估算剩餘時間…";
                   }
+                  var deviceNote = transcriberCache.device === "webgpu" ? "（WebGPU 加速）" : "（CPU 轉錄，較慢）";
                   setProgress(donePct,
                     "<strong>正在轉錄 " + fmt(startSec) + " – " + fmt(endSec) + "</strong>（共 " + fmt(duration) + "）" +
                     deviceNote + eta + "<br>逐字稿逐段出現在右側，請保持這個分頁開啟。");
                   var slice = pcm.slice(startSec * 16000, Math.floor(endSec * 16000));
+                  // Near-silent windows make Whisper hallucinate repeated
+                  // multilingual fragments; skip them outright (also faster).
+                  var sumSq = 0;
+                  for (var i = 0; i < slice.length; i += 8) sumSq += slice[i] * slice[i];
+                  var rms = Math.sqrt(sumSq / Math.max(1, slice.length / 8));
+                  if (rms < 0.0008) {
+                    if (w === 0) firstWindowDoneAt = Date.now();
+                    return doWindow(w + 1);
+                  }
                   var opts = {
                     chunk_length_s: 30, stride_length_s: 5,
-                    return_timestamps: true, task: "transcribe"
+                    return_timestamps: true, task: "transcribe",
+                    // Break decoder repetition loops (the classic Whisper
+                    // failure on noisy/quiet audio) and cap runaway output.
+                    no_repeat_ngram_size: 3,
+                    repetition_penalty: 1.1,
+                    max_new_tokens: 384
                   };
                   if (WHISPER_LANG[langValue]) opts.language = WHISPER_LANG[langValue];
-                  return transcriber(slice, opts).then(function (out) {
+                  return activeTranscriber(slice, opts).then(function (out) {
                     var chunks = (out && out.chunks && out.chunks.length)
                       ? out.chunks
                       : [{ timestamp: [0, endSec - startSec], text: (out && out.text) || "" }];
                     chunks.forEach(function (chunk) {
-                      var text = (chunk.text || "").trim();
+                      var text = collapseRepeats((chunk.text || "").trim());
                       if (!text || /^[\s.,!?，。！？、…\-–—]+$/.test(text)) return;
                       if (converter) text = converter(text);
                       var offset = (chunk.timestamp && isFinite(chunk.timestamp[0])) ? chunk.timestamp[0] : 0;
@@ -2031,7 +2080,23 @@
                       renderSegment(seg);
                     });
                     updateStats();
+                    if (w === 0) firstWindowDoneAt = Date.now();
                     return doWindow(w + 1);
+                  }).catch(function (err) {
+                    // Some GPUs load the model but fail at inference; if
+                    // nothing has been transcribed yet, retry once on CPU
+                    // instead of failing the whole file.
+                    if (transcriberCache.device === "webgpu" && !triedWasmFallback &&
+                        !segments.length && !uploadCancel) {
+                      triedWasmFallback = true;
+                      setProgress(null, "<strong>GPU 轉錄失敗，改用 CPU 重新開始…</strong>速度會慢一些，但結果相同。");
+                      return loadTranscriber(modelId, "wasm").then(function (pipe) {
+                        activeTranscriber = pipe;
+                        firstWindowDoneAt = null;
+                        return doWindow(w);
+                      });
+                    }
+                    throw err;
                   });
                 }
                 return doWindow(0);
