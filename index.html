@@ -256,11 +256,13 @@
       .settings { display: grid; gap: 13px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
       .field { display: flex; flex-direction: column; gap: 5px; }
       .field label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
-      .field select, .field input[type="text"], .field input[type="search"] {
+      .field select, .field input[type="text"], .field input[type="search"], .field textarea {
         font: inherit; font-size: 15px; color: var(--ink);
         background: var(--surface); border: 1px solid var(--line);
         border-radius: 10px; padding: 9px 12px; min-height: 44px; width: 100%;
       }
+      .field textarea { resize: vertical; line-height: 1.55; font-size: 14px; }
+      .field .hint { font-size: 12.5px; color: var(--ink-3); }
       .checkline { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; padding: 6px 0 0; cursor: pointer; min-height: 36px; }
       .checkline input { width: 19px; height: 19px; accent-color: var(--accent); flex: none; margin-top: 2px; }
       .checkline .hint { display: block; font-size: 12.5px; color: var(--ink-3); }
@@ -472,9 +474,10 @@
               <div class="field">
                 <label for="modelSel">辨識模型（越大越準、越慢）</label>
                 <select id="modelSel">
+                  <option value="onnx-community/whisper-large-v3-turbo" selected>最高品質 large-v3-turbo — 首次下載約 560 MB，中文與專有名詞最準（建議講座／股票錄音用這個，需 GPU 加速）</option>
+                  <option value="onnx-community/whisper-small">精準 small — 首次下載約 563 MB，turbo 跑不動時的備援</option>
+                  <option value="onnx-community/whisper-base">均衡 base — 首次下載約 200 MB，速度快但同音錯字多</option>
                   <option value="onnx-community/whisper-tiny">快速 tiny — 首次下載約 118 MB，準確度較低</option>
-                  <option value="onnx-community/whisper-base" selected>均衡 base — 首次下載約 200 MB（建議先用這個）</option>
-                  <option value="onnx-community/whisper-small">精準 small — 首次下載約 563 MB，中文最準</option>
                 </select>
               </div>
               <div class="field">
@@ -489,6 +492,19 @@
                   <option value="ko-KR">한국어</option>
                   <option value="auto">自動偵測</option>
                 </select>
+              </div>
+              <label class="checkline">
+                <input type="checkbox" id="chkTerms" checked />
+                <span>財經／股票術語校正
+                  <span class="hint">自動修正常見同音錯字：鎖漲停、軋漲停、隔日沖、台玻、PCB、籌碼、均線、買超／賣超等（中文錄音適用）。</span>
+                </span>
+              </label>
+              <div class="field">
+                <label for="customTerms">自訂校正規則（每行一條：錯字=正確字）</label>
+                <textarea id="customTerms" rows="4" autocomplete="off" spellcheck="false">第一框=聯一光
+關期機=冠西電
+格鬍=隔日沖</textarea>
+                <span class="hint">上面預填了先前實測聽錯的股票名稱，可增刪修改；例如講者常提到某檔股票，就先把容易聽錯的寫法列進來。規則只在本次開啟頁面期間有效。</span>
               </div>
             </div>
 
@@ -506,7 +522,8 @@
 
             <ul class="upload-notes">
               <li><strong>檔案不會上傳到任何伺服器</strong>：模型下載到瀏覽器後，在你自己的電腦上分段轉錄，所以沒有聊天機器人那種上傳大小限制，<strong>1 小時以上的錄音也可以</strong>。</li>
-              <li>第一次使用要下載模型（之後瀏覽器會快取；有 GPU 加速的電腦下載的是較完整的模型，換取正確性與速度，沒有 GPU 時下載較小版本改用 CPU 轉、會慢很多）；轉錄期間請保持這個分頁開啟。</li>
+              <li>第一次使用要下載模型（最高品質版約 560 MB，之後瀏覽器會快取）；<strong>large-v3-turbo 需要 GPU 加速</strong>，若這台電腦的 GPU 跑不動，會自動改用 small 模型繼續，不會整段失敗。沒有 GPU 時改用 CPU 轉、會慢很多，建議改選 small 或 base。轉錄期間請保持這個分頁開啟。</li>
+              <li>轉錄前會自動把太小聲的段落放大（講座遠距離錄音幫助很大），辨識時也會用 beam search 挑較合理的句子；中文結果再套用下方術語校正。</li>
               <li>中文辨識結果會自動轉成繁體中文；逐字稿會一段段出現在右側（手機在下方），中途取消也會保留已完成的部分。</li>
             </ul>
           </div>
@@ -664,7 +681,7 @@
             <ul>
               <li><strong>聲音來源：</strong>你選的錄音檔——iPhone 語音備忘錄的 .m4a、Windows 錄音機、會議錄影的音軌都可以。</li>
               <li><strong>檔案不上傳</strong>：Whisper 模型下載到瀏覽器後在本機轉錄，沒有上傳大小限制，1 小時以上的長檔也行。</li>
-              <li>第一次要下載模型（約 118～563 MB，之後快取）；轉錄分段進行、逐段出字，可以中途取消並保留已完成部分。</li>
+              <li>第一次要下載模型（預設最高品質 large-v3-turbo 約 560 MB，之後快取）；轉錄分段進行、逐段出字，可以中途取消並保留已完成部分。</li>
               <li>中文結果自動轉繁體；一樣分不出講者，準確度依模型大小與錄音品質而定。</li>
             </ul>
           </div>
@@ -679,14 +696,15 @@
           <summary>上傳錄音可以轉 1 小時的檔案嗎？ChatGPT 都不讓我上傳。</summary>
           <div class="a">
             <p>可以。聊天機器人要把檔案上傳到它的伺服器，所以有大小與長度限制；本頁的「上傳錄音」模式是把 Whisper 辨識模型下載到你的瀏覽器裡、<strong>在你自己的電腦上分段轉錄</strong>，檔案根本沒有離開你的裝置，自然沒有上傳限制，1 小時、甚至更長的錄音都能轉。</p>
-            <p>代價是速度看你的電腦：第一次要下載模型（均衡版約 200 MB，之後快取），有 GPU 加速時 1 小時錄音通常幾分鐘到十幾分鐘轉完；沒有 GPU 改用 CPU 會慢很多。轉錄會逐段出字並顯示進度與預估剩餘時間，中途取消也會保留已完成的部分。建議用電腦 Chrome，並保持分頁開啟到轉完。</p>
+            <p>代價是速度看你的電腦：第一次要下載模型（預設最高品質版約 560 MB，之後快取），有 GPU 加速時 1 小時錄音通常幾分鐘到十幾分鐘轉完；沒有 GPU 改用 CPU 會慢很多，建議改選 small 或 base。轉錄會逐段出字並顯示進度與預估剩餘時間，中途取消也會保留已完成的部分。建議用電腦 Chrome，並保持分頁開啟到轉完。</p>
           </div>
         </details>
 
         <details>
           <summary>上傳錄音的準確度如何？中文會變簡體嗎？</summary>
           <div class="a">
-            <p>模型越大越準：tiny 最快但錯字多，base 均衡，small 中文最準但下載約 563 MB、轉錄也最慢。錄音品質（距離、噪音、是否多人搶話）影響更大。</p>
+            <p>預設已升級為 <strong>large-v3-turbo</strong>（約 560 MB）：它是接近旗艦 large-v3 的模型，中文同音字與專有名詞明顯比舊預設 base（74M 參數）準，講座、股票這類術語多的錄音差距最大。需要 GPU 加速；GPU 跑不動時會自動降為 small 繼續轉。tiny／base 則是速度優先、錯字較多。</p>
+            <p>另外兩層校正：轉錄前自動放大太小聲的段落；中文結果套用「財經／股票術語校正」（鎖漲停、軋漲停、隔日沖、台玻、PCB、籌碼、均線、買超／賣超等常見聽錯寫法），還可以在上傳區的「自訂校正規則」預先列出這場常提到的股票或人名（錯字=正確字），轉完會顯示校正套用了幾段。錄音品質（距離、噪音、是否多人搶話）仍然影響很大，專有名詞不可能百分之百正確，重要數字請對照錄音核對。</p>
             <p>Whisper 的中文結果常帶簡體字，本頁會自動轉成繁體中文（台灣用詞）再顯示；選「简体中文」則不轉換。逐字稿一樣分不出講者，每段右側可以點「編輯」修正。</p>
           </div>
         </details>
@@ -695,7 +713,7 @@
           <summary>之前上傳轉出來是多國語言亂碼、還預估要好幾小時？</summary>
           <div class="a">
             <p>那是舊版的 bug：模型用了只適合 CPU 的壓縮格式卻丟給 GPU 跑，結果辨識全錯、速度還比即時播放慢好幾倍。已修正為 GPU／CPU 各用正確的模型格式，並加上防重複迴圈與靜音跳過。</p>
-            <p>重新整理頁面後再轉一次即可；第一次會重新下載正確格式的模型（均衡版約 200 MB，之後快取），有 GPU 加速時 1 小時錄音通常幾分鐘到十幾分鐘完成。舊的亂碼逐字稿請先按「清除」再開始。</p>
+            <p>重新整理頁面後再轉一次即可；第一次會重新下載正確格式的模型（依所選模型約 200～560 MB，之後快取），有 GPU 加速時 1 小時錄音通常幾分鐘到十幾分鐘完成。舊的亂碼逐字稿請先按「清除」再開始。</p>
           </div>
         </details>
 
@@ -773,6 +791,7 @@
         var uploadPanel = $("uploadPanel"), recorderBlock = $("recorderBlock");
         var dropzone = $("dropzone"), fileInput = $("fileInput"), fileInfo = $("fileInfo");
         var modelSel = $("modelSel"), uploadLangSel = $("uploadLangSel");
+        var chkTerms = $("chkTerms"), customTerms = $("customTerms");
         var btnTranscribe = $("btnTranscribe"), btnTranscribeText = $("btnTranscribeText"), btnCancelTranscribe = $("btnCancelTranscribe");
         var progressWrap = $("progressWrap"), progressFill = $("progressFill"), progressText = $("progressText");
         var fieldLang = $("fieldLang"), rowChkAudio = $("rowChkAudio");
@@ -793,6 +812,7 @@
         var uploadBusy = false, uploadCancel = false;
         var audioExt = null, sourceFileName = null;
         var sessionMode = null; // mode of the current/last session, for export header
+        var sessionModelLabel = null; // upload model actually used, for export header
         var segments = [];  // {t: seconds offset, text}
         var startStamp = 0, elapsedBefore = 0, timerInt = null, hourReminded = 0;
         var recognition = null, recogWanted = false, recogRestartInt = null, recogTrack = null;
@@ -1602,6 +1622,7 @@
           lines.push("日期：" + meta.dateStr);
           lines.push("模式：" + meta.modeStr);
           if (sourceFileName) lines.push("來源檔案：" + sourceFileName);
+          if (sessionModelLabel) lines.push("辨識模型：" + sessionModelLabel);
           lines.push("總長度：" + meta.durationStr);
           lines.push("----------------------------------------");
           lines.push("");
@@ -1618,6 +1639,7 @@
           lines.push("- 日期：" + meta.dateStr);
           lines.push("- 模式：" + meta.modeStr);
           if (sourceFileName) lines.push("- 來源檔案：" + sourceFileName);
+          if (sessionModelLabel) lines.push("- 辨識模型：" + sessionModelLabel);
           lines.push("- 總長度：" + meta.durationStr);
           lines.push("");
           lines.push("## 逐字稿");
@@ -1691,7 +1713,7 @@
           searchInput.value = ""; searchCount.textContent = "";
           audioRow.classList.remove("show");
           audioPlayer.removeAttribute("src");
-          audioBlob = null; audioExt = null; sourceFileName = null;
+          audioBlob = null; audioExt = null; sourceFileName = null; sessionModelLabel = null;
           setStatus("", "尚未開始");
           btnRecordText.textContent = "開始錄音";
           updateStats();
@@ -1748,6 +1770,95 @@
           } while (text !== prev);
           return text.trim();
         }
+        /* Terminology correction. transformers.js does not implement
+           Whisper's initial_prompt / prompt_ids (the field exists in its
+           generation config but is never consumed), so vocabulary biasing
+           is done as post-correction instead: a built-in finance/stock
+           table for the homophone errors Whisper makes on Taiwan market
+           talk (鎖漲停 heard as 所長停, 台玻 as 太波, PCB as PXP...), plus
+           user-editable rules for names specific to one recording. Rules
+           are deliberately context-bound where a bare replacement could
+           corrupt ordinary speech (e.g. 487長 -> 487張 only next to
+           鎖/漲停/跌停). */
+        var FINANCE_FIXES = [
+          [/[所說鎖]長停/g, "鎖漲停"],
+          [/鎖漲庭/g, "鎖漲停"],
+          [/[鋼軋壓嘎]長停/g, "軋漲停"],
+          [/鋼漲停|壓漲停/g, "軋漲停"],
+          [/被鋼長(?![\u4e00-\u9fff])/g, "被軋漲停"],
+          [/(?<![校所市院部局處館廠社])長停(?!車)/g, "漲停"],
+          [/跌庭/g, "跌停"],
+          [/漲停版/g, "漲停板"],
+          [/跌停版/g, "跌停板"],
+          [/(\d[\d,]*)\s*長的[所鎖說][長漲]停?/g, "$1張的鎖漲停"],
+          [/(\d[\d,]*)\s*長(?=鎖|漲停|跌停|的鎖|的漲|的跌)/g, "$1張"],
+          [/太波|台波|泰玻/g, "台玻"],
+          [/\bPXP\b/gi, "PCB"],
+          [/隔日充|隔日衝/g, "隔日沖"],
+          [/當衝/g, "當沖"],
+          [/放孔/g, "放空"],
+          [/作多/g, "做多"],
+          [/作空/g, "做空"],
+          [/鋼空|壓空|嘎空/g, "軋空"],
+          [/長幅/g, "漲幅"],
+          [/跌福/g, "跌幅"],
+          [/成交亮/g, "成交量"],
+          [/買判/g, "買盤"],
+          [/買抄/g, "買超"],
+          [/賣抄/g, "賣超"],
+          [/酬碼|愁碼/g, "籌碼"],
+          [/軍線/g, "均線"],
+          [/計線/g, "季線"],
+          [/壓利/g, "壓力"],
+          [/圖破/g, "突破"],
+          [/回黨/g, "回檔"],
+          [/盤正/g, "盤整"],
+          [/累股/g, "類股"],
+          [/全值股|權直股/g, "權值股"],
+          [/贏收/g, "營收"],
+          [/毛利綠/g, "毛利率"],
+          [/本意比/g, "本益比"],
+          [/古價/g, "股價"],
+          [/大盼/g, "大盤"],
+          [/太股|臺股/g, "台股"],
+          [/投訊/g, "投信"],
+          [/自營傷/g, "自營商"],
+          [/容資/g, "融資"],
+          [/容券/g, "融券"],
+          [/停孫/g, "停損"],
+          [/載版/g, "載板"],
+          [/半導題/g, "半導體"],
+          [/先進風裝/g, "先進封裝"],
+          [/台積店|太積電/g, "台積電"],
+          [/聯發課/g, "聯發科"],
+          [/\bcowos\b/gi, "CoWoS"]
+        ];
+        function parseCustomRules(raw) {
+          var rules = [];
+          String(raw || "").split(/\n/).forEach(function (line) {
+            var m = line.trim().match(/^(.+?)\s*(?:=|→|->)\s*(.+)$/);
+            if (m && m[1].trim() && m[2].trim() && m[1].trim() !== m[2].trim()) {
+              rules.push([m[1].trim(), m[2].trim()]);
+            }
+          });
+          return rules;
+        }
+        function applyTermCorrections(text, useFinance, customRules) {
+          var out = text;
+          if (useFinance) {
+            FINANCE_FIXES.forEach(function (pair) { out = out.replace(pair[0], pair[1]); });
+          }
+          customRules.forEach(function (pair) {
+            out = out.split(pair[0]).join(pair[1]);
+          });
+          return out;
+        }
+        var MODEL_LABELS = {
+          "onnx-community/whisper-large-v3-turbo": "Whisper large-v3-turbo（最高品質）",
+          "onnx-community/whisper-small": "Whisper small",
+          "onnx-community/whisper-base": "Whisper base",
+          "onnx-community/whisper-tiny": "Whisper tiny"
+        };
         function setProgress(pct, html) {
           progressWrap.classList.add("show");
           if (pct !== null && pct !== undefined) {
@@ -1864,13 +1975,32 @@
               : Promise.resolve();
             transcriberCache = { id: null, pipe: null, device: null };
             return disposeOld.then(function () {
-              var devices = [];
+              var isTurbo = modelId.indexOf("large-v3-turbo") >= 0;
+              var hasGpu = false;
               var gpuCheck = (!forceDevice && navigator.gpu)
-                ? navigator.gpu.requestAdapter().then(function (a) { if (a) devices.push("webgpu"); }).catch(function () {})
+                ? navigator.gpu.requestAdapter().then(function (a) { hasGpu = !!a; }).catch(function () {})
                 : Promise.resolve();
               return gpuCheck.then(function () {
-                if (forceDevice) devices.push(forceDevice);
-                else devices.push("wasm");
+                /* Attempt list of (device, dtype). dtype MUST differ per
+                   device: the q8 (int8) build is for the WASM/CPU backend
+                   only — on WebGPU it produces multilingual gibberish in a
+                   repetition loop and runs several times slower than
+                   realtime (known transformers.js issue). The official
+                   WebGPU demo pairing for tiny/base/small is an fp32
+                   encoder with a q4 decoder. large-v3-turbo instead ships
+                   a q4f16 build (~560 MB total, needs shader-f16) with q4
+                   as the no-f16 fallback, and a uint8 build for CPU. */
+                var attempts = [];
+                if (forceDevice === "wasm" || !hasGpu) {
+                  attempts.push({ device: "wasm", dtype: isTurbo ? "uint8" : "q8" });
+                } else if (isTurbo) {
+                  attempts.push({ device: "webgpu", dtype: "q4f16" });
+                  attempts.push({ device: "webgpu", dtype: "q4" });
+                  attempts.push({ device: "wasm", dtype: "uint8" });
+                } else {
+                  attempts.push({ device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } });
+                  attempts.push({ device: "wasm", dtype: "q8" });
+                }
                 var files = {};
                 function onProgress(ev) {
                   if (ev && ev.status === "progress" && ev.file && ev.total) {
@@ -1886,32 +2016,25 @@
                 }
                 setProgress(0, "<strong>正在準備辨識模型…</strong>第一次使用會先下載模型，請保持網路暢通。");
                 var lastErr = null;
-                function tryDevice(i) {
-                  if (i >= devices.length) throw lastErr || new Error("model load failed");
-                  // dtype MUST differ per device: the q8 (int8) build is for
-                  // the WASM/CPU backend only — on WebGPU it produces
-                  // multilingual gibberish in a repetition loop and runs
-                  // several times slower than realtime (known transformers.js
-                  // issue). The official WebGPU demo pairing is an fp32
-                  // encoder with a q4 decoder; it downloads larger but is
-                  // both correct and fast.
-                  var dtype = devices[i] === "webgpu"
-                    ? { encoder_model: "fp32", decoder_model_merged: "q4" }
-                    : "q8";
+                function tryAttempt(i) {
+                  if (i >= attempts.length) throw lastErr || new Error("model load failed");
                   return lib.pipeline("automatic-speech-recognition", modelId, {
-                    device: devices[i], dtype: dtype, progress_callback: onProgress
+                    device: attempts[i].device, dtype: attempts[i].dtype, progress_callback: onProgress
                   }).then(function (pipe) {
-                    transcriberCache = { id: modelId, pipe: pipe, device: devices[i] };
+                    transcriberCache = { id: modelId, pipe: pipe, device: attempts[i].device };
                     return pipe;
                   }).catch(function (err) {
                     lastErr = err;
-                    if (devices[i] === "webgpu") {
-                      setProgress(null, "<strong>WebGPU 加速啟動失敗，改用 CPU 轉錄…</strong>速度會慢一些，但結果相同。");
+                    if (i + 1 < attempts.length) {
+                      files = {};
+                      setProgress(null, attempts[i + 1].device === "wasm"
+                        ? "<strong>WebGPU 加速啟動失敗，改用 CPU 轉錄…</strong>速度會慢一些，但結果相同。"
+                        : "<strong>正在換一種模型格式重試…</strong>");
                     }
-                    return tryDevice(i + 1);
+                    return tryAttempt(i + 1);
                   });
                 }
-                return tryDevice(0);
+                return tryAttempt(0);
               });
             });
           });
@@ -1965,6 +2088,8 @@
           dropzone.disabled = busy;
           modelSel.disabled = busy;
           uploadLangSel.disabled = busy;
+          chkTerms.disabled = busy;
+          customTerms.disabled = busy;
           modeOnsiteBtn.disabled = busy;
           modeOnlineBtn.disabled = busy;
           modeUploadBtn.disabled = busy;
@@ -1991,7 +2116,12 @@
           }
           var file = selectedFile;
           var modelId = modelSel.value;
+          var activeModelId = modelId;
           var langValue = uploadLangSel.value;
+          var isChinese = langValue.indexOf("zh") === 0 || langValue.indexOf("yue") === 0;
+          var useFinanceTerms = chkTerms.checked && isChinese;
+          var customRules = parseCustomRules(customTerms.value);
+          var correctedSegments = 0;
           var phase = "model";
           var startedAt = Date.now();
           uploadCancel = false;
@@ -1999,6 +2129,7 @@
           setUploadBusyUI(true);
           requestWakeLock();
           sessionMode = "upload";
+          sessionModelLabel = MODEL_LABELS[modelId] || modelId;
           sessionDate = new Date();
           sourceFileName = file.name;
           if (!titleInput.value.trim()) {
@@ -2012,7 +2143,17 @@
           audioRow.classList.add("show");
 
           var converter = null, pcm = null, duration = 0;
-          Promise.all([loadTranscriber(modelId), getConverter(langValue)])
+          var loadWithFallback = loadTranscriber(modelId).catch(function (err) {
+            // large-v3-turbo needs a capable GPU; if it cannot load here,
+            // downgrade to small and keep going instead of failing the
+            // whole file. The export header records the model actually used.
+            if (uploadCancel || modelId === "onnx-community/whisper-small") throw err;
+            activeModelId = "onnx-community/whisper-small";
+            sessionModelLabel = MODEL_LABELS[activeModelId] + "（原選模型在此裝置啟動失敗，自動降級）";
+            setProgress(null, "<strong>所選模型在此裝置啟動失敗，自動改用 small 模型…</strong>準確度略降，但可以繼續轉錄。");
+            return loadTranscriber(activeModelId);
+          });
+          Promise.all([loadWithFallback, getConverter(langValue)])
             .then(function (results) {
               var transcriber = results[0];
               converter = results[1];
@@ -2029,7 +2170,7 @@
                 var totalWindows = Math.max(1, Math.ceil(duration / WINDOW));
                 var activeTranscriber = transcriber;
                 var firstWindowDoneAt = null; // ETA excludes first-window GPU warm-up
-                var triedWasmFallback = false;
+                var triedFallback = false;
                 function doWindow(w) {
                   if (uploadCancel || w >= totalWindows) return Promise.resolve();
                   var startSec = w * WINDOW;
@@ -2056,13 +2197,30 @@
                     if (w === 0) firstWindowDoneAt = Date.now();
                     return doWindow(w + 1);
                   }
+                  // Volume-normalize the window: lecture recordings made
+                  // far from the speaker are often very quiet, which is
+                  // where Whisper mishears homophones. Boost toward a
+                  // healthy RMS without clipping (peak-capped, max 16x);
+                  // also tame windows that are far too loud.
+                  var peak = 0;
+                  for (var j = 0; j < slice.length; j += 4) {
+                    var av = Math.abs(slice[j]);
+                    if (av > peak) peak = av;
+                  }
+                  var gain = Math.min(0.09 / rms, peak > 0 ? 0.95 / peak : 16, 16);
+                  if (gain > 1.15 || gain < 0.7) {
+                    for (var k = 0; k < slice.length; k++) slice[k] *= gain;
+                  }
                   var opts = {
                     chunk_length_s: 30, stride_length_s: 5,
                     return_timestamps: true, task: "transcribe",
+                    // Beam search picks the more plausible sentence among
+                    // homophones; affordable on GPU, too slow on CPU.
+                    num_beams: transcriberCache.device === "webgpu" ? 5 : 1,
                     // Break decoder repetition loops (the classic Whisper
                     // failure on noisy/quiet audio) and cap runaway output.
                     no_repeat_ngram_size: 3,
-                    repetition_penalty: 1.1,
+                    repetition_penalty: 1.05,
                     max_new_tokens: 384
                   };
                   if (WHISPER_LANG[langValue]) opts.language = WHISPER_LANG[langValue];
@@ -2074,6 +2232,9 @@
                       var text = collapseRepeats((chunk.text || "").trim());
                       if (!text || /^[\s.,!?，。！？、…\-–—]+$/.test(text)) return;
                       if (converter) text = converter(text);
+                      var corrected = applyTermCorrections(text, useFinanceTerms, customRules);
+                      if (corrected !== text) correctedSegments++;
+                      text = corrected;
                       var offset = (chunk.timestamp && isFinite(chunk.timestamp[0])) ? chunk.timestamp[0] : 0;
                       var seg = { t: startSec + offset, text: text };
                       segments.push(seg);
@@ -2086,11 +2247,24 @@
                     // Some GPUs load the model but fail at inference; if
                     // nothing has been transcribed yet, retry once on CPU
                     // instead of failing the whole file.
-                    if (transcriberCache.device === "webgpu" && !triedWasmFallback &&
-                        !segments.length && !uploadCancel) {
-                      triedWasmFallback = true;
+                    if (!triedFallback && !segments.length && !uploadCancel &&
+                        (activeModelId.indexOf("large-v3-turbo") >= 0 || transcriberCache.device === "webgpu")) {
+                      triedFallback = true;
+                      if (activeModelId.indexOf("large-v3-turbo") >= 0) {
+                        // Some GPUs load turbo but fail at inference (memory);
+                        // small on the same GPU is a better retry than turbo
+                        // on CPU, which would take hours on a long file.
+                        activeModelId = "onnx-community/whisper-small";
+                        sessionModelLabel = MODEL_LABELS[activeModelId] + "（turbo 在此裝置轉錄失敗，自動降級）";
+                        setProgress(null, "<strong>large-v3-turbo 在此裝置轉錄失敗，自動改用 small 模型重新開始…</strong>");
+                        return loadTranscriber(activeModelId).then(function (pipe) {
+                          activeTranscriber = pipe;
+                          firstWindowDoneAt = null;
+                          return doWindow(w);
+                        });
+                      }
                       setProgress(null, "<strong>GPU 轉錄失敗，改用 CPU 重新開始…</strong>速度會慢一些，但結果相同。");
-                      return loadTranscriber(modelId, "wasm").then(function (pipe) {
+                      return loadTranscriber(activeModelId, "wasm").then(function (pipe) {
                         activeTranscriber = pipe;
                         firstWindowDoneAt = null;
                         return doWindow(w);
@@ -2114,6 +2288,8 @@
               } else {
                 setProgress(100,
                   "<strong>轉錄完成！</strong>共 " + segments.length + " 段，耗時 " + took +
+                  "，使用" + sessionModelLabel +
+                  (correctedSegments ? "，術語校正套用於 " + correctedSegments + " 段" : "") +
                   "。請下載文字檔／Markdown／字幕檔保存，逐段點「編輯」可修正錯字。");
                 showToast("轉錄完成，共 " + segments.length + " 段，可下載逐字稿");
               }
@@ -2124,7 +2300,7 @@
               renderDiag();
               if (phase === "model") {
                 setProgress(0, "<strong>模型準備失敗。</strong>請確認網路暢通後重新按開始。");
-                showNotice("<strong>辨識模型下載或啟動失敗</strong>第一次使用需要從網路下載模型。請確認網路暢通、不要用無痕模式（快取可能被擋），然後重新按開始；若一直失敗，改選較小的 tiny 模型試試。（錯誤：" + msg + "）");
+                showNotice("<strong>辨識模型下載或啟動失敗</strong>第一次使用需要從網路下載模型。請確認網路暢通、不要用無痕模式（快取可能被擋），然後重新按開始；若一直失敗，改選較小的 base 或 tiny 模型試試。（錯誤：" + msg + "）");
               } else if (phase === "decode") {
                 setProgress(0, "<strong>讀不懂這個音檔。</strong>");
                 showNotice("<strong>無法解碼這個錄音檔</strong>瀏覽器不支援這個格式或檔案已損壞。請把檔案轉成 .m4a、.mp3 或 .wav 再試；iPhone 語音備忘錄用「分享」匯出的 .m4a 可以直接用。（錯誤：" + msg + "）");
