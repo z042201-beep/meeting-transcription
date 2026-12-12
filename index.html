@@ -93,7 +93,7 @@
       .topbar nav a.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
       /* ---- hero ---- */
-      .hero { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 22px; align-items: end; padding: 30px 2px 24px; }
+      .hero { padding: 30px 2px 24px; }
       .hero h1 {
         font-family: "Noto Serif TC", serif; font-weight: 900;
         font-size: clamp(30px, 5.2vw, 46px); line-height: 1.22; margin: 0 0 10px; letter-spacing: .01em;
@@ -107,21 +107,6 @@
       }
       @media (prefers-color-scheme: dark) { .hero-points li { color: var(--accent); } }
 
-      .link-card {
-        background: var(--ink); color: var(--bg); border-radius: 16px; padding: 18px;
-        box-shadow: var(--shadow);
-      }
-      .link-card .lc-label { font-size: 12.5px; font-weight: 700; opacity: .72; letter-spacing: .05em; margin-bottom: 6px; }
-      .link-card .lc-url {
-        font-size: clamp(15px, 2.4vw, 17.5px); font-weight: 900; line-height: 1.45;
-        word-break: break-all; margin-bottom: 8px;
-      }
-      .link-card .lc-url a { color: inherit; text-decoration: none; }
-      .link-card p { margin: 0 0 14px; font-size: 13.5px; opacity: .82; }
-      .link-card .lc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-      .link-card .btn { background: transparent; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 45%, transparent); }
-      .link-card .btn.solid { background: var(--bg); color: var(--ink); border-color: var(--bg); }
-
       /* ---- layout ---- */
       .main-grid { display: grid; grid-template-columns: 392px minmax(0,1fr); gap: 18px; align-items: start; }
       .panel {
@@ -130,7 +115,7 @@
       }
       @media (min-width: 921px) { .control-panel { position: sticky; top: 16px; } }
       @media (max-width: 920px) {
-        .hero { grid-template-columns: 1fr; align-items: start; padding-top: 24px; }
+        .hero { padding-top: 24px; }
         .main-grid { grid-template-columns: 1fr; }
       }
 
@@ -381,14 +366,6 @@
             <li>Meet／Zoom 分頁聲音直接擷取</li>
             <li>逐字稿與錄音下載到自己的裝置</li>
           </ul>
-        </div>
-        <div class="link-card">
-          <div class="lc-label">工具連結（電腦開會用這個，建議加入書籤）</div>
-          <div class="lc-url"><a href="https://z042201-beep.github.io/meeting-transcription/">z042201-beep.github.io/meeting-transcription</a></div>
-          <p>以後不用再進 GitHub 找連結：把上面這個網址加入 Chrome 書籤，開會前點書籤就能開始。</p>
-          <div class="lc-actions">
-            <a class="btn btn-small solid" href="https://z042201-beep.github.io/meeting-transcription/" target="_blank" rel="noopener">開啟工具</a>
-          </div>
         </div>
       </header>
 
