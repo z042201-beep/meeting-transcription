@@ -4,13 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="會議即時轉錄：現場會議收麥克風、線上會議擷取會議分頁聲音，邊開會邊產生繁體中文逐字稿，結束後下載文字檔、字幕與錄音檔。" />
+    <meta name="description" content="會議即時轉錄：現場會議收麥克風、線上會議擷取會議分頁聲音即時出逐字稿，也可上傳錄音檔在本機用 Whisper 轉成逐字稿，1 小時長檔也能處理。" />
     <meta property="og:title" content="會議即時轉錄" />
-    <meta property="og:description" content="現場與線上會議都能即時轉成逐字稿，免安裝、免註冊，用 Chrome 開啟即可。" />
+    <meta property="og:description" content="現場、線上會議即時逐字稿，加上傳錄音檔本機轉錄，免安裝、免註冊，用 Chrome 開啟即可。" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://z042201-beep.github.io/meeting-transcription/" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d6f4e'/%3E%3Cg fill='white'%3E%3Crect x='14' y='26' width='6' height='12' rx='3'/%3E%3Crect x='24' y='18' width='6' height='28' rx='3'/%3E%3Crect x='34' y='12' width='6' height='40' rx='3'/%3E%3Crect x='44' y='22' width='6' height='20' rx='3'/%3E%3C/g%3E%3C/svg%3E" />
-    <title>會議即時轉錄｜現場・線上會議即時逐字稿</title>
+    <title>會議即時轉錄｜現場・線上・上傳錄音逐字稿</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
@@ -135,15 +135,15 @@
       }
 
       /* ---- mode switch ---- */
-      .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-2); border-radius: 14px; padding: 6px; margin-bottom: 14px; }
+      .mode-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); border-radius: 14px; padding: 6px; margin-bottom: 14px; }
       .mode-btn {
         appearance: none; border: none; background: transparent; color: var(--ink-2);
-        font: inherit; cursor: pointer; border-radius: 10px; padding: 10px 8px; min-height: 56px;
+        font: inherit; cursor: pointer; border-radius: 10px; padding: 10px 4px; min-height: 56px;
         display: flex; flex-direction: column; align-items: center; gap: 1px;
       }
-      .mode-btn .m-title { font-size: 15.5px; font-weight: 900; display: inline-flex; align-items: center; gap: 7px; }
-      .mode-btn .m-title svg { width: 17px; height: 17px; }
-      .mode-btn .m-sub { font-size: 12px; color: var(--ink-3); }
+      .mode-btn .m-title { font-size: 15px; font-weight: 900; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+      .mode-btn .m-title svg { width: 16px; height: 16px; flex: none; }
+      .mode-btn .m-sub { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
       .mode-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(20,35,20,.14); }
       .mode-btn[aria-pressed="true"] .m-sub { color: var(--accent); font-weight: 700; }
       .mode-btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -157,6 +157,37 @@
       .online-steps ol { margin: 0; padding-left: 20px; }
       .online-steps li { margin-bottom: 3px; }
       .online-steps li:last-child { margin-bottom: 0; }
+
+      /* ---- upload mode ---- */
+      .upload-panel[hidden], .recorder-block[hidden], .field[hidden], .btn[hidden] { display: none; }
+      .dropzone {
+        display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+        border: 2px dashed var(--line); border-radius: 14px; padding: 22px 16px;
+        cursor: pointer; background: var(--surface); color: var(--ink-2);
+        font: inherit; width: 100%;
+      }
+      .dropzone:hover, .dropzone.dragging { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+      .dropzone svg { width: 34px; height: 34px; color: var(--accent); }
+      .dropzone .dz-title { font-size: 15.5px; font-weight: 900; color: var(--ink); }
+      .dropzone .dz-sub { font-size: 12.5px; color: var(--ink-3); }
+      .dropzone:disabled { opacity: .55; cursor: not-allowed; }
+      .file-info {
+        display: none; margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+        background: var(--surface-2); font-size: 13.5px; overflow-wrap: anywhere;
+      }
+      .file-info.show { display: block; }
+      .file-info strong { display: block; font-size: 14.5px; }
+      .file-info .fi-meta { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+      .upload-notes { font-size: 13px; color: var(--ink-2); margin: 14px 0 0; padding-left: 19px; }
+      .upload-notes li { margin-bottom: 4px; }
+      .upload-notes strong { color: var(--ink); }
+      .progress-wrap { display: none; margin-top: 16px; }
+      .progress-wrap.show { display: block; }
+      .progress-bar { height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+      .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .3s ease; }
+      @media (prefers-reduced-motion: reduce) { .progress-fill { transition: none; } }
+      .progress-text { font-size: 13.5px; color: var(--ink-2); margin-top: 8px; font-variant-numeric: tabular-nums; }
+      .progress-text strong { color: var(--ink); }
 
       /* ---- recorder ---- */
       .rec-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -310,8 +341,8 @@
       /* ---- guide / faq ---- */
       .guide h2, .faq h2 { font-size: 20px; margin: 0 0 6px; font-weight: 900; font-family: "Noto Serif TC", serif; }
       .guide .sub, .faq .sub { color: var(--ink-2); font-size: 14.5px; margin: 0 0 16px; }
-      .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
-      @media (max-width: 680px) { .compare { grid-template-columns: 1fr; } }
+      .compare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 26px; }
+      @media (max-width: 860px) { .compare { grid-template-columns: 1fr; } }
       .compare-col { border-top: 2px solid var(--line); padding-top: 14px; }
       .compare-col h3 { margin: 0 0 4px; font-size: 16px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
       .compare-col h3 svg { width: 19px; height: 19px; color: var(--accent); }
@@ -360,7 +391,7 @@
           </span>
           <span>
             <span class="brand-name">會議即時轉錄</span><br />
-            <span class="brand-sub">現場・線上會議逐字稿</span>
+            <span class="brand-sub">現場・線上・上傳錄音逐字稿</span>
           </span>
         </div>
         <nav aria-label="相關連結">
@@ -374,10 +405,10 @@
       <header class="hero">
         <div>
           <h1>邊開會，<span class="hl">邊出逐字稿。</span></h1>
-          <p class="lead">現場會議收麥克風的聲音，線上會議直接擷取 Meet／Zoom 分頁的聲音——戴耳機也轉得到對方說的話。免安裝、免註冊，結束後下載逐字稿與錄音檔。</p>
+          <p class="lead">現場會議收麥克風的聲音，線上會議直接擷取 Meet／Zoom 分頁的聲音——戴耳機也轉得到對方說的話。已經錄好的音檔也能丟進來，在你自己的電腦上轉成逐字稿，1 小時的長檔也沒問題。免安裝、免註冊。</p>
           <ul class="hero-points">
             <li>繁體中文（台灣）即時辨識</li>
-            <li>免安裝・免註冊</li>
+            <li>上傳錄音本機轉錄，不限長度</li>
             <li>逐字稿與錄音下載到自己的裝置</li>
           </ul>
         </div>
@@ -410,6 +441,13 @@
               </span>
               <span class="m-sub">擷取會議分頁聲音</span>
             </button>
+            <button class="mode-btn" id="modeUpload" type="button" aria-pressed="false">
+              <span class="m-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+                上傳錄音
+              </span>
+              <span class="m-sub">音檔轉逐字稿</span>
+            </button>
           </div>
 
           <div class="online-steps" id="onlineSteps">
@@ -421,6 +459,59 @@
             </ol>
           </div>
 
+          <div class="upload-panel" id="uploadPanel" hidden>
+            <button class="dropzone" id="dropzone" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span class="dz-title">點這裡選錄音檔，或把檔案拖進來</span>
+              <span class="dz-sub">支援 .m4a（語音備忘錄）、.mp3、.wav、.webm、.ogg、.mp4</span>
+            </button>
+            <input type="file" id="fileInput" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.oga,.mp4,.aac,.flac" hidden />
+            <div class="file-info" id="fileInfo"></div>
+
+            <div class="settings" style="margin-top:16px;">
+              <div class="field">
+                <label for="modelSel">辨識模型（越大越準、越慢）</label>
+                <select id="modelSel">
+                  <option value="onnx-community/whisper-tiny">快速 tiny — 首次下載約 43 MB，準確度較低</option>
+                  <option value="onnx-community/whisper-base" selected>均衡 base — 首次下載約 77 MB（建議先用這個）</option>
+                  <option value="onnx-community/whisper-small">精準 small — 首次下載約 242 MB，中文最準</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="uploadLangSel">錄音語言</label>
+                <select id="uploadLangSel">
+                  <option value="zh-TW" selected>繁體中文（台灣）</option>
+                  <option value="zh-CN">简体中文</option>
+                  <option value="yue-Hant-HK">粵語（香港）</option>
+                  <option value="en-US">English (US)</option>
+                  <option value="en-GB">English (UK)</option>
+                  <option value="ja-JP">日本語</option>
+                  <option value="ko-KR">한국어</option>
+                  <option value="auto">自動偵測</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="controls" style="margin-top:16px;">
+              <button class="btn btn-record" id="btnTranscribe" type="button" disabled>
+                <span id="btnTranscribeText">開始轉逐字稿</span>
+              </button>
+              <button class="btn" id="btnCancelTranscribe" type="button" hidden>取消</button>
+            </div>
+
+            <div class="progress-wrap" id="progressWrap">
+              <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+              <div class="progress-text" id="progressText"></div>
+            </div>
+
+            <ul class="upload-notes">
+              <li><strong>檔案不會上傳到任何伺服器</strong>：模型下載到瀏覽器後，在你自己的電腦上分段轉錄，所以沒有聊天機器人那種上傳大小限制，<strong>1 小時以上的錄音也可以</strong>。</li>
+              <li>第一次使用要下載模型（之後瀏覽器會快取）；轉錄速度看電腦效能與模型大小，1 小時錄音約需數分鐘到數十分鐘，轉錄期間請保持這個分頁開啟。</li>
+              <li>中文辨識結果會自動轉成繁體中文；逐字稿會一段段出現在右側（手機在下方），中途取消也會保留已完成的部分。</li>
+            </ul>
+          </div>
+
+          <div class="recorder-block" id="recorderBlock">
           <div class="rec-head">
             <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">尚未開始</span></span>
             <span class="source-chips" id="sourceChips"></span>
@@ -446,6 +537,7 @@
             <button class="btn" id="btnPause" type="button" disabled>暫停</button>
             <button class="btn" id="btnMicCheck" type="button">檢查麥克風</button>
           </div>
+          </div>
 
           <div class="settings">
             <label class="checkline" id="includeMicRow" hidden>
@@ -454,7 +546,7 @@
                 <span class="hint">我說的話也會進逐字稿與錄音；只想轉對方時可取消。</span>
               </span>
             </label>
-            <div class="field">
+            <div class="field" id="fieldLang">
               <label for="langSel">辨識語言</label>
               <select id="langSel">
                 <option value="zh-TW" selected>繁體中文（台灣）</option>
@@ -470,7 +562,7 @@
               <label for="titleInput">會議名稱（用於檔名與逐字稿標題）</label>
               <input type="text" id="titleInput" placeholder="例：週會、產品討論…" autocomplete="off" />
             </div>
-            <label class="checkline">
+            <label class="checkline" id="rowChkAudio">
               <input type="checkbox" id="chkAudio" checked />
               <span>同時保留錄音檔<span class="hint">結束後可回放、下載錄音檔核對內容。</span></span>
             </label>
@@ -519,7 +611,7 @@
             <div class="empty" id="emptyState">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/></svg>
               <strong>還沒有內容</strong>
-              選好現場或線上模式、按開始錄音後，說話內容會即時轉成文字出現在這裡。每段右側可以點「編輯」修正辨識錯誤。
+              選好模式後開始：現場／線上按開始錄音即時出字；上傳錄音選好音檔後逐段轉出。每段右側可以點「編輯」修正辨識錯誤。
             </div>
           </div>
 
@@ -534,8 +626,8 @@
       </div>
 
       <section class="panel guide" id="guide">
-        <h2>兩種模式怎麼選</h2>
-        <p class="sub">差別只在聲音從哪裡來：現場收你身邊的聲音，線上直接擷取會議分頁的聲音，兩種都會即時轉成逐字稿。</p>
+        <h2>三種模式怎麼選</h2>
+        <p class="sub">差別只在聲音從哪裡來：現場收你身邊的聲音，線上直接擷取會議分頁的聲音，兩種都即時出逐字稿；上傳錄音則是把錄好的音檔丟進來，在本機慢慢轉完。</p>
         <div class="compare">
           <div class="compare-col">
             <h3>
@@ -563,12 +655,41 @@
               <li>Zoom／Teams 桌面版：分享選單改選「整個螢幕」並開啟分享系統音訊，或改用網頁版加入會議再擷取分頁，較穩定。</li>
             </ul>
           </div>
+          <div class="compare-col">
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+              上傳錄音
+            </h3>
+            <p class="when">已經錄好的音檔，會後再轉時</p>
+            <ul>
+              <li><strong>聲音來源：</strong>你選的錄音檔——iPhone 語音備忘錄的 .m4a、Windows 錄音機、會議錄影的音軌都可以。</li>
+              <li><strong>檔案不上傳</strong>：Whisper 模型下載到瀏覽器後在本機轉錄，沒有上傳大小限制，1 小時以上的長檔也行。</li>
+              <li>第一次要下載模型（43～242 MB，之後快取）；轉錄分段進行、逐段出字，可以中途取消並保留已完成部分。</li>
+              <li>中文結果自動轉繁體；一樣分不出講者，準確度依模型大小與錄音品質而定。</li>
+            </ul>
+          </div>
         </div>
       </section>
 
       <section class="panel faq" id="faq">
         <h2>常見問題</h2>
         <p class="sub">開始之前，先確認這幾件事。</p>
+
+        <details>
+          <summary>上傳錄音可以轉 1 小時的檔案嗎？ChatGPT 都不讓我上傳。</summary>
+          <div class="a">
+            <p>可以。聊天機器人要把檔案上傳到它的伺服器，所以有大小與長度限制；本頁的「上傳錄音」模式是把 Whisper 辨識模型下載到你的瀏覽器裡、<strong>在你自己的電腦上分段轉錄</strong>，檔案根本沒有離開你的裝置，自然沒有上傳限制，1 小時、甚至更長的錄音都能轉。</p>
+            <p>代價是速度看你的電腦：第一次要下載模型（均衡版約 77 MB，之後快取），1 小時錄音轉錄約需數分鐘到數十分鐘。轉錄會逐段出字並顯示進度與預估剩餘時間，中途取消也會保留已完成的部分。建議用電腦 Chrome，並保持分頁開啟到轉完。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>上傳錄音的準確度如何？中文會變簡體嗎？</summary>
+          <div class="a">
+            <p>模型越大越準：tiny 最快但錯字多，base 均衡，small 中文最準但下載約 242 MB、轉錄也最慢。錄音品質（距離、噪音、是否多人搶話）影響更大。</p>
+            <p>Whisper 的中文結果常帶簡體字，本頁會自動轉成繁體中文（台灣用詞）再顯示；選「简体中文」則不轉換。逐字稿一樣分不出講者，每段右側可以點「編輯」修正。</p>
+          </div>
+        </details>
 
         <details>
           <summary>最長可以連續錄多久？</summary>
@@ -582,7 +703,7 @@
           <summary>錄音和逐字稿會被上傳到哪裡？別人開這個連結安全嗎？</summary>
           <div class="a">
             <p>這個工具只有一個網頁、沒有伺服器：錄音檔與逐字稿都在你自己的瀏覽器裡產生，按下載後存到你的裝置，不會上傳到 GitHub 或任何網站。別人拿到連結打開工具，他們的資料同樣只會下載到他們自己的裝置。</p>
-            <p>需要知道的是，即時辨識使用 Chrome 內建的語音辨識服務，辨識時聲音會送到瀏覽器廠商的服務處理（和用 Chrome 語音輸入相同）。機密會議若不能接受這一點，請改用會議軟體內建逐字稿或本機離線工具。</p>
+            <p>三種模式裡，「上傳錄音」最私密：模型在本機跑，音檔完全不離開你的電腦。「現場／線上」的即時辨識則使用 Chrome 內建的語音辨識服務，辨識時聲音會送到瀏覽器廠商的服務處理（和用 Chrome 語音輸入相同）。機密會議若不能接受這一點，請先錄下來、再用上傳模式在本機轉，或改用會議軟體內建逐字稿。</p>
           </div>
         </details>
 
@@ -590,7 +711,7 @@
           <summary>需要什麼瀏覽器？手機可以用嗎？</summary>
           <div class="a">
             <p>建議<strong>電腦或 Android 的 Chrome</strong>（Edge 也可以），並更新到最新版——線上會議模式把分頁聲音送進辨識，需要較新的 Chrome。Safari 對即時辨識與分頁音訊擷取的支援有限。</p>
-            <p>手機適合現場會議模式；線上會議模式需要電腦版 Chrome 的分頁分享功能，手機瀏覽器沒有這個能力。</p>
+            <p>手機適合現場會議模式；線上會議模式需要電腦版 Chrome 的分頁分享功能，手機瀏覽器沒有這個能力。上傳錄音模式手機也能開，但模型下載與轉錄都很吃效能與記憶體，長檔請用電腦。</p>
           </div>
         </details>
 
@@ -640,7 +761,13 @@
         var timerEl = $("timer"), timerSub = $("timerSub");
         var meterRowTab = $("meterRowTab"), meterRowMic = $("meterRowMic");
         var meterFillTab = $("meterFillTab"), meterFillMic = $("meterFillMic"), meterLabelMic = $("meterLabelMic");
-        var modeOnsiteBtn = $("modeOnsite"), modeOnlineBtn = $("modeOnline"), onlineSteps = $("onlineSteps");
+        var modeOnsiteBtn = $("modeOnsite"), modeOnlineBtn = $("modeOnline"), modeUploadBtn = $("modeUpload"), onlineSteps = $("onlineSteps");
+        var uploadPanel = $("uploadPanel"), recorderBlock = $("recorderBlock");
+        var dropzone = $("dropzone"), fileInput = $("fileInput"), fileInfo = $("fileInfo");
+        var modelSel = $("modelSel"), uploadLangSel = $("uploadLangSel");
+        var btnTranscribe = $("btnTranscribe"), btnTranscribeText = $("btnTranscribeText"), btnCancelTranscribe = $("btnCancelTranscribe");
+        var progressWrap = $("progressWrap"), progressFill = $("progressFill"), progressText = $("progressText");
+        var fieldLang = $("fieldLang"), rowChkAudio = $("rowChkAudio");
         var langSel = $("langSel"), titleInput = $("titleInput");
         var chkAudio = $("chkAudio"), chkPunct = $("chkPunct"), chkIncludeMic = $("chkIncludeMic"), includeMicRow = $("includeMicRow");
         var segmentsEl = $("segments"), emptyState = $("emptyState");
@@ -654,7 +781,9 @@
         var hasDisplayCapture = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 
         var state = "idle"; // idle | recording | paused
-        var mode = "onsite"; // onsite | online (selected in UI)
+        var mode = "onsite"; // onsite | online | upload (selected in UI)
+        var uploadBusy = false, uploadCancel = false;
+        var audioExt = null, sourceFileName = null;
         var sessionMode = null; // mode of the current/last session, for export header
         var segments = [];  // {t: seconds offset, text}
         var startStamp = 0, elapsedBefore = 0, timerInt = null, hourReminded = 0;
@@ -682,7 +811,7 @@
           }
           return elapsedBefore;
         }
-        function modeLabel(m) { return m === "online" ? "線上會議" : "現場會議"; }
+        function modeLabel(m) { return m === "online" ? "線上會議" : m === "upload" ? "上傳錄音轉錄" : "現場會議"; }
 
         function showNotice(html, actionLabel, actionFn) {
           notice.innerHTML = "";
@@ -764,7 +893,8 @@
             ["麥克風 API", (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? "可用" : "不可用", (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? "good" : "bad"],
             ["分頁聲音擷取 (getDisplayMedia)", hasDisplayCapture ? "可用" : "不可用（線上模式需要電腦版 Chrome）", hasDisplayCapture ? "good" : "bad"],
             ["即時語音辨識", SpeechRecognition ? "支援" : "不支援（請用 Chrome / Edge）", SpeechRecognition ? "good" : "bad"],
-            ["分頁聲音送進辨識", v === null ? "無法判斷（非 Chromium 瀏覽器）" : ("Chromium " + v + (trackRecognitionLikely() ? "，支援" : "，可能不支援，請更新 Chrome")), trackRecognitionLikely() ? "good" : "bad"]
+            ["分頁聲音送進辨識", v === null ? "無法判斷（非 Chromium 瀏覽器）" : ("Chromium " + v + (trackRecognitionLikely() ? "，支援" : "，可能不支援，請更新 Chrome")), trackRecognitionLikely() ? "good" : "bad"],
+            ["上傳錄音轉錄 (Whisper 本機)", (window.AudioContext || window.webkitAudioContext) ? "可解碼音檔" + (navigator.gpu ? "，有 WebGPU 加速" : "，無 WebGPU（用 CPU 轉，較慢）") : "瀏覽器不支援音檔解碼", (window.AudioContext || window.webkitAudioContext) ? "good" : "bad"]
           ];
           if (lastMicError) {
             rows.push(["最近一次錯誤", lastMicError.name + (lastMicError.message ? "：" + lastMicError.message : ""), "bad"]);
@@ -938,12 +1068,17 @@
           meterLabelMic.textContent = online ? "我的麥克風" : "麥克風";
         }
         function setMode(next) {
-          if (state !== "idle") return;
+          if (state !== "idle" || uploadBusy) return;
           mode = next;
           modeOnsiteBtn.setAttribute("aria-pressed", mode === "onsite" ? "true" : "false");
           modeOnlineBtn.setAttribute("aria-pressed", mode === "online" ? "true" : "false");
+          modeUploadBtn.setAttribute("aria-pressed", mode === "upload" ? "true" : "false");
           onlineSteps.classList.toggle("show", mode === "online");
           includeMicRow.hidden = mode !== "online";
+          uploadPanel.hidden = mode !== "upload";
+          recorderBlock.hidden = mode === "upload";
+          fieldLang.hidden = mode === "upload";
+          rowChkAudio.hidden = mode === "upload";
           timerSub.textContent = mode === "online"
             ? "按開始後，在 Chrome 分享選單選會議分頁並勾選「分享分頁音訊」。"
             : "選好模式後按開始，逐字稿會即時出現在右側（手機在下方）。";
@@ -951,6 +1086,7 @@
         }
         modeOnsiteBtn.addEventListener("click", function () { setMode("onsite"); });
         modeOnlineBtn.addEventListener("click", function () { setMode("online"); });
+        modeUploadBtn.addEventListener("click", function () { setMode("upload"); });
         chkIncludeMic.addEventListener("change", updateMeterRows);
 
         function renderSourceChips(hasTab, hasMic) {
@@ -976,7 +1112,7 @@
           statsEl.textContent = segments.length + " 段 · " + chars + " 字";
           var has = segments.length > 0;
           btnTxt.disabled = !has; btnMd.disabled = !has; btnSrt.disabled = !has; btnCopy.disabled = !has;
-          btnClear.disabled = !has || state !== "idle";
+          btnClear.disabled = !has || state !== "idle" || uploadBusy;
         }
         function applySearch() {
           var q = searchInput.value.trim().toLowerCase();
@@ -1031,7 +1167,7 @@
           div.appendChild(time); div.appendChild(p); div.appendChild(editBtn);
           segmentsEl.appendChild(div);
           applySearch();
-          if (!searchInput.value.trim()) div.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          if (!searchInput.value.trim() && !uploadBusy) div.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
 
         /* ---------- timer, meters, wake lock ---------- */
@@ -1222,6 +1358,8 @@
             teardownAudioGraph();
             if (!audioChunks.length) return;
             audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            audioExt = (audioBlob.type.indexOf("mp4") >= 0) ? "m4a" : (audioBlob.type.indexOf("ogg") >= 0 ? "ogg" : "webm");
+            sourceFileName = null;
             if (audioUrl) URL.revokeObjectURL(audioUrl);
             audioUrl = URL.createObjectURL(audioBlob);
             audioPlayer.src = audioUrl;
@@ -1234,6 +1372,7 @@
         function setControlsForSession(active) {
           modeOnsiteBtn.disabled = active;
           modeOnlineBtn.disabled = active;
+          modeUploadBtn.disabled = active;
           langSel.disabled = active;
           chkAudio.disabled = active;
           chkIncludeMic.disabled = active;
@@ -1454,6 +1593,7 @@
           lines.push(meetingTitle());
           lines.push("日期：" + meta.dateStr);
           lines.push("模式：" + meta.modeStr);
+          if (sourceFileName) lines.push("來源檔案：" + sourceFileName);
           lines.push("總長度：" + meta.durationStr);
           lines.push("----------------------------------------");
           lines.push("");
@@ -1469,6 +1609,7 @@
           lines.push("");
           lines.push("- 日期：" + meta.dateStr);
           lines.push("- 模式：" + meta.modeStr);
+          if (sourceFileName) lines.push("- 來源檔案：" + sourceFileName);
           lines.push("- 總長度：" + meta.durationStr);
           lines.push("");
           lines.push("## 逐字稿");
@@ -1534,7 +1675,7 @@
           segmentsEl.innerHTML = "";
           var empty = document.createElement("div");
           empty.className = "empty"; empty.id = "emptyState";
-          empty.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/></svg><strong>還沒有內容</strong>選好現場或線上模式、按開始錄音後，說話內容會即時轉成文字出現在這裡。每段右側可以點「編輯」修正辨識錯誤。';
+          empty.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/></svg><strong>還沒有內容</strong>選好模式後開始：現場／線上按開始錄音即時出字；上傳錄音選好音檔後逐段轉出。每段右側可以點「編輯」修正辨識錯誤。';
           segmentsEl.appendChild(empty);
           emptyState = empty;
           elapsedBefore = 0; sessionDate = null; sessionMode = null; hourReminded = 0;
@@ -1542,7 +1683,7 @@
           searchInput.value = ""; searchCount.textContent = "";
           audioRow.classList.remove("show");
           audioPlayer.removeAttribute("src");
-          audioBlob = null;
+          audioBlob = null; audioExt = null; sourceFileName = null;
           setStatus("", "尚未開始");
           btnRecordText.textContent = "開始錄音";
           updateStats();
@@ -1550,21 +1691,398 @@
         });
         btnAudio.addEventListener("click", function () {
           if (!audioBlob) return;
-          var ext = (audioBlob.type.indexOf("mp4") >= 0) ? "m4a" : (audioBlob.type.indexOf("ogg") >= 0 ? "ogg" : "webm");
+          var ext = audioExt || ((audioBlob.type.indexOf("mp4") >= 0) ? "m4a" : (audioBlob.type.indexOf("ogg") >= 0 ? "ogg" : "webm"));
           download(meetingTitle() + "-錄音-" + fileStamp() + "." + ext, audioBlob);
           showToast("錄音檔已下載");
         });
 
         window.addEventListener("beforeunload", function (e) {
-          if (state === "recording" || state === "paused") { e.preventDefault(); e.returnValue = ""; }
+          if (state === "recording" || state === "paused" || uploadBusy) { e.preventDefault(); e.returnValue = ""; }
         });
+
+        /* ---------- upload transcription (Whisper, fully local) ----------
+           The audio file never leaves the device: the Whisper model is
+           downloaded from Hugging Face into the browser cache on first use
+           and inference runs here (WebGPU when available, else WASM). That
+           is why there is no upload size/length limit like chatbots have —
+           a 1-hour recording is decoded to 16 kHz mono and transcribed in
+           60-second windows, appending segments as they finish so progress,
+           cancel and partial results all work on long files. */
+        var selectedFile = null, selectedDuration = null;
+        var transformersLib = null;
+        var transcriberCache = { id: null, pipe: null, device: null };
+        var openccConverters = {};
+        var WHISPER_LANG = {
+          "zh-TW": "chinese", "zh-CN": "chinese", "yue-Hant-HK": "chinese",
+          "en-US": "english", "en-GB": "english", "ja-JP": "japanese", "ko-KR": "korean"
+        };
+
+        function fmtSize(bytes) {
+          if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(2) + " GB";
+          if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " MB";
+          return Math.max(1, Math.round(bytes / 1024)) + " KB";
+        }
+        function fmtEta(sec) {
+          sec = Math.max(0, Math.round(sec));
+          if (sec < 60) return "約 " + sec + " 秒";
+          var m = Math.floor(sec / 60), s = sec % 60;
+          if (m < 60) return "約 " + m + " 分" + (s ? " " + s + " 秒" : "");
+          return "約 " + Math.floor(m / 60) + " 小時 " + (m % 60) + " 分";
+        }
+        function setProgress(pct, html) {
+          progressWrap.classList.add("show");
+          if (pct !== null && pct !== undefined) {
+            progressFill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+          }
+          if (html) progressText.innerHTML = html;
+        }
+
+        function pickFile(file) {
+          if (!file || uploadBusy) return;
+          var ext = (file.name.split(".").pop() || "").toLowerCase();
+          var okExt = ["m4a", "mp3", "wav", "webm", "ogg", "oga", "mp4", "aac", "flac", "opus"];
+          if (file.type.indexOf("audio/") !== 0 && file.type.indexOf("video/") !== 0 && okExt.indexOf(ext) < 0) {
+            showNotice("<strong>這個檔案看起來不是錄音檔</strong>請選 .m4a、.mp3、.wav、.webm、.ogg 或 .mp4 等音檔。iPhone 語音備忘錄請用「分享」匯出 .m4a 檔案後再選它。");
+            return;
+          }
+          selectedFile = file;
+          selectedDuration = null;
+          hideNotice();
+          progressWrap.classList.remove("show");
+          progressFill.style.width = "0%";
+          btnTranscribe.disabled = false;
+          btnTranscribeText.textContent = "開始轉逐字稿";
+          function renderInfo() {
+            var meta = fmtSize(file.size);
+            if (selectedDuration && isFinite(selectedDuration)) meta += " · 長度 " + fmt(selectedDuration);
+            if (selectedDuration > 7200) meta += " · 超過 2 小時，轉錄會很久，建議先剪成段落";
+            else if (file.size > 314572800) meta += " · 檔案較大，解碼需要較多記憶體，建議用電腦";
+            fileInfo.innerHTML = "";
+            var strong = document.createElement("strong");
+            strong.textContent = file.name;
+            var span = document.createElement("span");
+            span.className = "fi-meta"; span.textContent = meta;
+            fileInfo.appendChild(strong); fileInfo.appendChild(span);
+            fileInfo.classList.add("show");
+          }
+          renderInfo();
+          var probe = document.createElement("audio");
+          probe.preload = "metadata";
+          var probeUrl = URL.createObjectURL(file);
+          probe.onloadedmetadata = function () {
+            if (isFinite(probe.duration)) selectedDuration = probe.duration;
+            URL.revokeObjectURL(probeUrl);
+            if (selectedFile === file) renderInfo();
+          };
+          probe.onerror = function () { URL.revokeObjectURL(probeUrl); };
+          probe.src = probeUrl;
+        }
+
+        dropzone.addEventListener("click", function () { fileInput.click(); });
+        fileInput.addEventListener("change", function () {
+          if (fileInput.files && fileInput.files[0]) pickFile(fileInput.files[0]);
+          fileInput.value = "";
+        });
+        ["dragenter", "dragover"].forEach(function (evName) {
+          dropzone.addEventListener(evName, function (e) {
+            e.preventDefault(); dropzone.classList.add("dragging");
+          });
+        });
+        ["dragleave", "drop"].forEach(function (evName) {
+          dropzone.addEventListener(evName, function (e) {
+            e.preventDefault(); dropzone.classList.remove("dragging");
+          });
+        });
+        dropzone.addEventListener("drop", function (e) {
+          var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) pickFile(f);
+        });
+        // Dropping a file outside the dropzone must not navigate away and
+        // lose an existing transcript.
+        window.addEventListener("dragover", function (e) { e.preventDefault(); });
+        window.addEventListener("drop", function (e) { e.preventDefault(); });
+
+        function loadScriptOnce(src) {
+          return new Promise(function (resolve, reject) {
+            var s = document.createElement("script");
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = function () { reject(new Error("script load failed: " + src)); };
+            document.head.appendChild(s);
+          });
+        }
+        // Whisper's Chinese output is often Simplified; convert to
+        // Traditional (Taiwan wording / Hong Kong) when asked. OpenCC is a
+        // classic-script UMD build, loaded lazily only for Chinese modes.
+        function getConverter(langValue) {
+          var target = langValue === "zh-TW" ? "twp" : langValue === "yue-Hant-HK" ? "hk" : null;
+          if (!target) return Promise.resolve(null);
+          if (openccConverters[target]) return Promise.resolve(openccConverters[target]);
+          var ready = window.OpenCC ? Promise.resolve()
+            : loadScriptOnce("https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js");
+          return ready.then(function () {
+            var conv = window.OpenCC.Converter({ from: "cn", to: target });
+            openccConverters[target] = conv;
+            return conv;
+          }).catch(function () { return null; }); // conversion is best-effort
+        }
+
+        function loadTranscriber(modelId) {
+          if (transcriberCache.pipe && transcriberCache.id === modelId) {
+            return Promise.resolve(transcriberCache.pipe);
+          }
+          var libReady = transformersLib ? Promise.resolve(transformersLib)
+            : import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2/dist/transformers.min.js")
+                .then(function (lib) {
+                  lib.env.allowLocalModels = false;
+                  transformersLib = lib;
+                  return lib;
+                });
+          return libReady.then(function (lib) {
+            var disposeOld = (transcriberCache.pipe && transcriberCache.pipe.dispose)
+              ? transcriberCache.pipe.dispose().catch(function () {})
+              : Promise.resolve();
+            transcriberCache = { id: null, pipe: null, device: null };
+            return disposeOld.then(function () {
+              var devices = [];
+              var gpuCheck = navigator.gpu
+                ? navigator.gpu.requestAdapter().then(function (a) { if (a) devices.push("webgpu"); }).catch(function () {})
+                : Promise.resolve();
+              return gpuCheck.then(function () {
+                devices.push("wasm");
+                var files = {};
+                function onProgress(ev) {
+                  if (ev && ev.status === "progress" && ev.file && ev.total) {
+                    files[ev.file] = { loaded: ev.loaded || 0, total: ev.total };
+                    var loaded = 0, total = 0;
+                    Object.keys(files).forEach(function (k) { loaded += files[k].loaded; total += files[k].total; });
+                    if (total > 0) {
+                      setProgress(loaded / total * 100,
+                        "<strong>正在下載辨識模型…</strong> " + fmtSize(loaded) + " / " + fmtSize(total) +
+                        "（第一次使用才需要，之後瀏覽器會快取）");
+                    }
+                  }
+                }
+                setProgress(0, "<strong>正在準備辨識模型…</strong>第一次使用會先下載模型，請保持網路暢通。");
+                var lastErr = null;
+                function tryDevice(i) {
+                  if (i >= devices.length) throw lastErr || new Error("model load failed");
+                  return lib.pipeline("automatic-speech-recognition", modelId, {
+                    device: devices[i], dtype: "q8", progress_callback: onProgress
+                  }).then(function (pipe) {
+                    transcriberCache = { id: modelId, pipe: pipe, device: devices[i] };
+                    return pipe;
+                  }).catch(function (err) {
+                    lastErr = err;
+                    if (devices[i] === "webgpu") {
+                      setProgress(null, "<strong>WebGPU 加速啟動失敗，改用 CPU 轉錄…</strong>速度會慢一些，但結果相同。");
+                    }
+                    return tryDevice(i + 1);
+                  });
+                }
+                return tryDevice(0);
+              });
+            });
+          });
+        }
+
+        // Decode any browser-supported audio file to 16 kHz mono PCM, the
+        // format Whisper expects. Decoding through a 16 kHz
+        // OfflineAudioContext keeps a 1-hour file at ~230 MB of PCM instead
+        // of >1 GB at native stereo rates.
+        function decodeToMono16k(file) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return Promise.reject(new Error("AudioContext unsupported"));
+          return file.arrayBuffer().then(function (buf) {
+            var decoded = null;
+            try {
+              var off = new OfflineAudioContext(1, 16000, 16000);
+              decoded = off.decodeAudioData(buf);
+            } catch (e) { decoded = null; }
+            if (decoded) return decoded.catch(function () { return decodeFallback(file, AC); });
+            return decodeFallback(file, AC);
+          }).then(function (audioBuffer) {
+            var len = audioBuffer.length;
+            var mono = new Float32Array(len);
+            var channels = audioBuffer.numberOfChannels;
+            for (var c = 0; c < channels; c++) {
+              var data = audioBuffer.getChannelData(c);
+              for (var i = 0; i < len; i++) mono[i] += data[i] / channels;
+            }
+            return { pcm: mono, duration: len / 16000 };
+          });
+        }
+        function decodeFallback(file, AC) {
+          return file.arrayBuffer().then(function (buf) {
+            var ctx = new AC();
+            return ctx.decodeAudioData(buf).then(function (decoded) {
+              var done = function (result) { ctx.close().catch(function () {}); return result; };
+              if (decoded.sampleRate === 16000) return done(decoded);
+              var off = new OfflineAudioContext(decoded.numberOfChannels,
+                Math.ceil(decoded.duration * 16000), 16000);
+              var src = off.createBufferSource();
+              src.buffer = decoded;
+              src.connect(off.destination);
+              src.start();
+              return off.startRendering().then(done);
+            });
+          });
+        }
+
+        function setUploadBusyUI(busy) {
+          uploadBusy = busy;
+          dropzone.disabled = busy;
+          modelSel.disabled = busy;
+          uploadLangSel.disabled = busy;
+          modeOnsiteBtn.disabled = busy;
+          modeOnlineBtn.disabled = busy;
+          modeUploadBtn.disabled = busy;
+          btnTranscribe.disabled = busy || !selectedFile;
+          btnTranscribeText.textContent = busy ? "轉錄中…" : "開始轉逐字稿";
+          btnCancelTranscribe.hidden = !busy;
+          btnCancelTranscribe.disabled = false;
+          btnCancelTranscribe.textContent = "取消";
+          updateStats();
+        }
+        btnCancelTranscribe.addEventListener("click", function () {
+          uploadCancel = true;
+          btnCancelTranscribe.disabled = true;
+          btnCancelTranscribe.textContent = "取消中…";
+          setProgress(null, "<strong>正在取消…</strong>目前這一段轉完就會停下，已完成的逐字稿會保留。");
+        });
+
+        function runTranscription(force) {
+          if (!selectedFile || uploadBusy || state !== "idle") return;
+          if (segments.length && !force) {
+            showNotice("<strong>逐字稿區已有內容</strong>上傳轉錄的時間戳記會從 00:00 開始，和現有內容混在一起會對不起來。請先下載現有逐字稿，再清除後開始；或按下方按鈕直接清除並開始。",
+              "清除舊逐字稿並開始", function () { btnClear.click(); runTranscription(true); });
+            return;
+          }
+          var file = selectedFile;
+          var modelId = modelSel.value;
+          var langValue = uploadLangSel.value;
+          var phase = "model";
+          var startedAt = Date.now();
+          uploadCancel = false;
+          hideNotice();
+          setUploadBusyUI(true);
+          requestWakeLock();
+          sessionMode = "upload";
+          sessionDate = new Date();
+          sourceFileName = file.name;
+          if (!titleInput.value.trim()) {
+            titleInput.value = file.name.replace(/\.[^.]+$/, "");
+          }
+          audioBlob = file;
+          audioExt = (file.name.split(".").pop() || "m4a").toLowerCase();
+          if (audioUrl) URL.revokeObjectURL(audioUrl);
+          audioUrl = URL.createObjectURL(file);
+          audioPlayer.src = audioUrl;
+          audioRow.classList.add("show");
+
+          var converter = null, pcm = null, duration = 0;
+          Promise.all([loadTranscriber(modelId), getConverter(langValue)])
+            .then(function (results) {
+              var transcriber = results[0];
+              converter = results[1];
+              if (uploadCancel) return null;
+              phase = "decode";
+              setProgress(0, "<strong>正在讀取錄音檔…</strong>把音檔解碼成辨識格式，長檔需要一點時間。");
+              return decodeToMono16k(file).then(function (decoded) {
+                pcm = decoded.pcm;
+                duration = decoded.duration;
+                elapsedBefore = duration;
+                timerEl.textContent = fmt(duration);
+                phase = "transcribe";
+                var WINDOW = 60; // seconds per pass; progress + cancel granularity
+                var totalWindows = Math.max(1, Math.ceil(duration / WINDOW));
+                var transcribeStarted = Date.now();
+                var deviceNote = transcriberCache.device === "webgpu" ? "（WebGPU 加速）" : "（CPU 轉錄）";
+                function doWindow(w) {
+                  if (uploadCancel || w >= totalWindows) return Promise.resolve();
+                  var startSec = w * WINDOW;
+                  var endSec = Math.min(duration, startSec + WINDOW);
+                  var donePct = startSec / duration * 100;
+                  var eta = "";
+                  if (w > 0) {
+                    var perAudioSec = (Date.now() - transcribeStarted) / 1000 / startSec;
+                    eta = " · 預估還需 " + fmtEta(perAudioSec * (duration - startSec));
+                  }
+                  setProgress(donePct,
+                    "<strong>正在轉錄 " + fmt(startSec) + " – " + fmt(endSec) + "</strong>（共 " + fmt(duration) + "）" +
+                    deviceNote + eta + "<br>逐字稿逐段出現在右側，請保持這個分頁開啟。");
+                  var slice = pcm.slice(startSec * 16000, Math.floor(endSec * 16000));
+                  var opts = {
+                    chunk_length_s: 30, stride_length_s: 5,
+                    return_timestamps: true, task: "transcribe"
+                  };
+                  if (WHISPER_LANG[langValue]) opts.language = WHISPER_LANG[langValue];
+                  return transcriber(slice, opts).then(function (out) {
+                    var chunks = (out && out.chunks && out.chunks.length)
+                      ? out.chunks
+                      : [{ timestamp: [0, endSec - startSec], text: (out && out.text) || "" }];
+                    chunks.forEach(function (chunk) {
+                      var text = (chunk.text || "").trim();
+                      if (!text || /^[\s.,!?，。！？、…\-–—]+$/.test(text)) return;
+                      if (converter) text = converter(text);
+                      var offset = (chunk.timestamp && isFinite(chunk.timestamp[0])) ? chunk.timestamp[0] : 0;
+                      var seg = { t: startSec + offset, text: text };
+                      segments.push(seg);
+                      renderSegment(seg);
+                    });
+                    updateStats();
+                    return doWindow(w + 1);
+                  });
+                }
+                return doWindow(0);
+              });
+            })
+            .then(function () {
+              var took = fmtEta((Date.now() - startedAt) / 1000).replace("約 ", "");
+              if (uploadCancel) {
+                setProgress(segments.length && duration ? Math.min(100, (segments[segments.length - 1].t / duration) * 100) : 0,
+                  "<strong>已取消。</strong>已完成的逐字稿共 " + segments.length + " 段，保留在右側，可先下載；重新按開始會從頭轉錄。");
+                showToast("已取消，保留 " + segments.length + " 段逐字稿");
+              } else if (!segments.length) {
+                setProgress(100, "<strong>轉錄完成，但沒有辨識到說話內容。</strong>請確認音檔有聲音、語言選對，或換較大的模型再試。");
+                showNotice("<strong>沒有辨識到說話內容</strong>可能音檔幾乎無聲、語言選錯，或錄音太小聲。請先播放確認音檔內容，調整語言或改用 small 模型後再試一次。");
+              } else {
+                setProgress(100,
+                  "<strong>轉錄完成！</strong>共 " + segments.length + " 段，耗時 " + took +
+                  "。請下載文字檔／Markdown／字幕檔保存，逐段點「編輯」可修正錯字。");
+                showToast("轉錄完成，共 " + segments.length + " 段，可下載逐字稿");
+              }
+            })
+            .catch(function (err) {
+              var msg = (err && err.message) || String(err);
+              lastMicError = { name: "UploadTranscribe/" + phase, message: msg };
+              renderDiag();
+              if (phase === "model") {
+                setProgress(0, "<strong>模型準備失敗。</strong>請確認網路暢通後重新按開始。");
+                showNotice("<strong>辨識模型下載或啟動失敗</strong>第一次使用需要從網路下載模型。請確認網路暢通、不要用無痕模式（快取可能被擋），然後重新按開始；若一直失敗，改選較小的 tiny 模型試試。（錯誤：" + msg + "）");
+              } else if (phase === "decode") {
+                setProgress(0, "<strong>讀不懂這個音檔。</strong>");
+                showNotice("<strong>無法解碼這個錄音檔</strong>瀏覽器不支援這個格式或檔案已損壞。請把檔案轉成 .m4a、.mp3 或 .wav 再試；iPhone 語音備忘錄用「分享」匯出的 .m4a 可以直接用。（錯誤：" + msg + "）");
+              } else {
+                setProgress(null, "<strong>轉錄中途失敗。</strong>已完成的 " + segments.length + " 段逐字稿保留在右側，請先下載。");
+                showNotice("<strong>轉錄中途失敗，已完成的部分有保留</strong>常見原因是記憶體不足（長檔＋大模型）或分頁被系統回收。請先下載右側已完成的逐字稿，再改用較小的模型、或把音檔剪成較短段落重試。（錯誤：" + msg + "）");
+              }
+            })
+            .then(function () {
+              pcm = null;
+              releaseWakeLock();
+              setUploadBusyUI(false);
+              updateStats();
+            });
+        }
+        btnTranscribe.addEventListener("click", function () { runTranscription(false); });
 
         /* ---------- init ---------- */
         setMode("onsite");
         renderDiag();
         refreshPermState();
         if (!SpeechRecognition) {
-          showNotice("<strong>這個瀏覽器不支援即時語音辨識</strong>請改用電腦或 Android 上的 Chrome、或 Edge 開啟本頁，即可即時轉錄。錄音功能在多數瀏覽器仍可使用，但不會產生逐字稿。工具連結：" + TOOL_URL);
+          showNotice("<strong>這個瀏覽器不支援即時語音辨識</strong>現場／線上模式請改用電腦或 Android 上的 Chrome、或 Edge 開啟本頁。「上傳錄音」模式不受影響，仍可在本機轉錄。工具連結：" + TOOL_URL);
         } else if (embedBlockedMic() || embedBlockedDisplay()) {
           openDiag();
           showNotice("<strong>這個開啟方式拿不到麥克風與會議聲音</strong>本頁目前嵌在另一個頁面裡，外層沒有開放麥克風／分頁分享權限，所以在這台電腦上點錄音不會跳出允許詢問、會直接被拒絕，改 Chrome 或 Windows 設定也解不了。請直接用工具連結在 Chrome 開啟本頁並加入書籤：<a href=\"" + TOOL_URL + "\">" + TOOL_URL + "</a>。詳細判斷依據在下方「裝置診斷資訊」。");
